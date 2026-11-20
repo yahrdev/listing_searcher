@@ -1,0 +1,18 @@
+# virtual environment
+ListingVenv/
+venv/
+.venv/
+
+# secrets: API keys live here
+.env
+
+# Python cache
+__pycache__/
+*.pyc
+
+# run results, logs, saved city lists (created by the program)
+data/
+
+# editors
+.vscode/
+.idea/
