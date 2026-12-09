@@ -38,7 +38,7 @@ class Settings(BaseSettings):
 
     anthropic_api_key: str | None = None      # read from ANTHROPIC_API_KEY in .env
     ria_api_key: str | None = None            # read from RIA_API_KEY in .env (DIM.RIA)
-    current_source: str = "bon"               # "olx", "dim_ria" or "bon"
+    current_source: str = "dim_ria"               # "olx", "dim_ria" or "bon"
     source: SourceSettings = SourceSettings()
     llm: LLMSettings = LLMSettings()
     storage: StorageSettings = StorageSettings()

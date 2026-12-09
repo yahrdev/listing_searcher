@@ -34,8 +34,11 @@ class DimRiaOffer(BaseModel):
     description: str | None = None            # Russian
     description_uk: str | None = None         # Ukrainian
     realty_type_id: int | None = None
+    # names come in Russian; the same field with _uk is Ukrainian
     realty_type_name: str | None = None       # e.g. "Квартира"
+    realty_type_name_uk: str | None = None
     advert_type_name: str | None = None       # sale / rent
+    advert_type_name_uk: str | None = None
     rooms_count: int | None = None
     total_square_meters: float | None = None
     living_square_meters: float | None = None
@@ -43,13 +46,18 @@ class DimRiaOffer(BaseModel):
     floor: int | None = None
     floors_count: int | None = None
     wall_type: str | None = None
+    wall_type_uk: str | None = None
     price: float | None = None
     price_total: float | None = None
     currency_type: str | None = None          # "$", "€", "грн"
-    city_name: str | None = None
+    city_name: str | None = None              # "Киев"
+    city_name_uk: str | None = None           # "Київ"
     district_name: str | None = None
+    district_name_uk: str | None = None
     state_name: str | None = None
+    state_name_uk: str | None = None
     street_name: str | None = None
+    street_name_uk: str | None = None
     user_id: int | None = None
     user: Any = None                          # shape is not described in the docs
     created_at: str | None = None

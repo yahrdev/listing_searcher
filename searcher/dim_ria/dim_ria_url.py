@@ -10,6 +10,7 @@ PAGE_URLS = {
 }
 SITE_URL = "https://dom.ria.com/uk/"                 # + beautiful_url = link for people
 PHOTO_URL = "https://cdn.riastatic.com/photos/"      # + photo file
+PHOTO_SIZE = "fl"                                    # ".../349619681.jpg" is 404, ".../349619681fl.jpg" works
 USER_AGENT = "listing-searcher"
 ACCEPT = "application/json"
 LANG_UK = 4                                          # lang_id for Ukrainian names

@@ -16,7 +16,7 @@ from searcher.dim_ria.dim_ria_filters import matches_criteria
 from searcher.dim_ria.dim_ria_models import (DimRiaCity, DimRiaCriteria, DimRiaOffer,
                                             DimRiaPhoto, DimRiaSearchResult, DimRiaState)
 from searcher.dim_ria.dim_ria_prompts import DIM_RIA_REQUEST_PROMPT, DIM_RIA_SCORING_PROMPT
-from searcher.dim_ria.dim_ria_url import (LANG_UK, PHOTO_URL, SITE_URL,
+from searcher.dim_ria.dim_ria_url import (LANG_UK, PHOTO_SIZE, PHOTO_URL, SITE_URL,
                                           build_api_url, build_headers, build_params)
 from shared.models import Listing, Param, Price
 
@@ -295,21 +295,23 @@ class DimRiaJSONLoader(DimRiaLoader):
     def get_url(self, offer): return SITE_URL + (offer.beautiful_url or "")
     def get_created_at(self, offer): return offer.created_at
     def get_condition(self, offer): return None          # DIM.RIA has no new/used field
-    def get_city(self, offer): return offer.city_name
-    def get_district(self, offer): return offer.district_name
-    def get_region(self, offer): return offer.state_name
+    # names: Ukrainian if the API gave it, otherwise Russian
+    def get_city(self, offer): return offer.city_name_uk or offer.city_name
+    def get_district(self, offer): return offer.district_name_uk or offer.district_name
+    def get_region(self, offer): return offer.state_name_uk or offer.state_name
     def get_category_id(self, offer): return offer.realty_type_id
     def get_seller_id(self, offer): return offer.user_id
 
     def get_title(self, offer):
         """DIM.RIA has no title: build it from the main facts."""
-        parts = [offer.realty_type_name or "Нерухомість"]
+        parts = [offer.realty_type_name_uk or offer.realty_type_name or "Нерухомість"]
         if offer.rooms_count:
             parts.append(f"{offer.rooms_count} кімн.")
         if offer.total_square_meters:
             parts.append(f"{self._number(offer.total_square_meters)} м²")
-        if offer.street_name:
-            parts.append(offer.street_name)
+        street = offer.street_name_uk or offer.street_name
+        if street:
+            parts.append(street)
         return ", ".join(parts)
 
     def get_description(self, offer):
@@ -341,21 +343,22 @@ class DimRiaJSONLoader(DimRiaLoader):
         for raw in raw_photos:
             photo = DimRiaPhoto.model_validate(raw)
             if photo.file:
-                urls.append(PHOTO_URL + photo.file)
+                name, ext = os.path.splitext(photo.file)      # "dom/.../349619681", ".jpg"
+                urls.append(PHOTO_URL + name + PHOTO_SIZE + ext)
         return urls
 
     def get_params(self, offer) -> list[Param]:
         """Main characteristics. Keys are used by dim_ria_filters.py."""
         fields = [
-            ("realty_type", "Тип", offer.realty_type_name),
-            ("operation", "Операція", offer.advert_type_name),
+            ("realty_type", "Тип", offer.realty_type_name_uk or offer.realty_type_name),
+            ("operation", "Операція", offer.advert_type_name_uk or offer.advert_type_name),
             ("rooms", "Кімнат", offer.rooms_count),
             ("total_area", "Загальна площа, м²", offer.total_square_meters),
             ("living_area", "Житлова площа, м²", offer.living_square_meters),
             ("kitchen_area", "Кухня, м²", offer.kitchen_square_meters),
             ("floor", "Поверх", offer.floor),
             ("floors_count", "Поверхів у будинку", offer.floors_count),
-            ("wall_type", "Тип стін", offer.wall_type),
+            ("wall_type", "Тип стін", offer.wall_type_uk or offer.wall_type),
         ]
         result = []
         for key, name, value in fields:
