@@ -7,6 +7,7 @@ PAGE_URLS = {
     "info": "https://developers.ria.com/dom/info/{realty_id}",
     "states": "https://developers.ria.com/dom/states",
     "cities": "https://developers.ria.com/dom/cities/{state_id}",
+    "districts": "https://developers.ria.com/dom/cities_districts/{city_id}",
 }
 SITE_URL = "https://dom.ria.com/uk/"                 # + beautiful_url = link for people
 PHOTO_URL = "https://cdn.riastatic.com/photos/"      # + photo file
@@ -29,29 +30,30 @@ FLOOR = 227
 AREA_BY_CATEGORY = {1: 214, 13: 214, 4: 215, 30: 215, 40: 215}   # total area has different ids
 
 
-def build_params(criteria: DimRiaCriteria, page: int,
-                 state_id: int | None, city_id: int | None) -> dict:
+def build_params(criteria: DimRiaCriteria, page: int, state_id: int | None,
+                 city_id: int | None, district_id: int | None) -> dict:
     """Search parameters. Empty criteria fields are not sent. api_key is added in get_main_page.
 
     DIM.RIA has NO text search: every wish of the user becomes a separate number.
     Example. The user writes:
-        "I want to buy a 2-room apartment in Kyiv for up to 70 000 dollars"
+        "I want to buy a 2-room apartment in Kyiv, Pecherskyi district, for up to 70 000 dollars"
     The LLM fills DimRiaCriteria:
         operation="sale", realty_type="apartment", state="Київська", city="Київ",
-        rooms_from=2, rooms_to=2, max_price=70000, currency="USD"
+        district="Печерський", rooms={min: 2, max: 2}, price={max: 70000}, currency="USD"
     This function turns it into numbers (see the dictionaries above):
         operation_type=1                  <- buy (1 = sale)
         realty_type=2                     <- apartment
         category=1                        <- housing
         state_id=10                       <- Kyiv oblast  (found by get_location_ids)
         city_id=10                        <- Kyiv         (found by get_location_ids)
+        district_id=15189                 <- Pecherskyi   (found by get_location_ids)
         characteristic[209][from]=2       <- rooms from 2
         characteristic[209][to]=2         <- rooms to 2
         price_cur=1                       <- dollars (1 = USD)
         price_to=70000                    <- up to 70 000
     httpx then builds the final URL from these params:
         https://developers.ria.com/dom/search?operation_type=1&realty_type=2&category=1
-            &state_id=10&city_id=10&characteristic[209][from]=2&characteristic[209][to]=2
+            &state_id=10&city_id=10&district_id=15189&characteristic[209][from]=2&characteristic[209][to]=2
             &price_cur=1&price_to=70000&api_key=...
     Wishes that have no number (balcony, pets, renovation) go to criteria.notes:
     they are not sent to the site, the LLM checks them later in the description.
@@ -69,18 +71,23 @@ def build_params(criteria: DimRiaCriteria, page: int,
         params["state_id"] = state_id
     if city_id is not None:
         params["city_id"] = city_id
+    if district_id is not None:
+        params["district_id"] = district_id
 
-    add_range(params, ROOMS, criteria.rooms_from, criteria.rooms_to)
-    add_range(params, FLOOR, criteria.floor_from, criteria.floor_to)
-    if category is not None:            # area id depends on the category
-        add_range(params, AREA_BY_CATEGORY[category], criteria.area_from, criteria.area_to)
+    if criteria.rooms:
+        add_range(params, ROOMS, criteria.rooms.min, criteria.rooms.max)
+    if criteria.floor:
+        add_range(params, FLOOR, criteria.floor.min, criteria.floor.max)
+    if criteria.area and category is not None:   # area id depends on the category
+        add_range(params, AREA_BY_CATEGORY[category], criteria.area.min, criteria.area.max)
 
-    if criteria.min_price is not None or criteria.max_price is not None:
+    price = criteria.price
+    if price and (price.min is not None or price.max is not None):
         params["price_cur"] = CURRENCIES[criteria.currency]   # price does not work without it
-        if criteria.min_price is not None:
-            params["price_from"] = criteria.min_price
-        if criteria.max_price is not None:
-            params["price_to"] = criteria.max_price
+        if price.min is not None:
+            params["price_from"] = price.min
+        if price.max is not None:
+            params["price_to"] = price.max
     return params
 
 

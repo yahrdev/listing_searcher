@@ -16,6 +16,14 @@ class DimRiaCity(BaseModel):
     name: str = ""
 
 
+class DimRiaDistrict(BaseModel):
+    """One district from /dom/cities_districts/{city_id}: administrative ("Шевченківський")
+    or a smaller area ("Кудрявець"). Search accepts both as district_id."""
+    area_id: int
+    name: str = ""
+    isAdministrative: int = 0
+
+
 class DimRiaSearchResult(BaseModel):
     """Answer of /dom/search: only ids, no listing data."""
     items: list[int] = Field(default_factory=list)
@@ -64,8 +72,22 @@ class DimRiaOffer(BaseModel):
     photos: Any = None                        # object {photo_id: {...}}, may be [] when empty
 
 
+class IntRange(BaseModel):
+    """From-to for whole numbers (rooms, floor). Empty side = no limit."""
+    min: int | None = None
+    max: int | None = None
+
+
+class FloatRange(BaseModel):
+    """From-to for numbers with a fraction (area, price). Empty side = no limit."""
+    min: float | None = None
+    max: float | None = None
+
+
 # What the user is looking for on DIM.RIA. The field descriptions go to the LLM
 # as part of the JSON schema, so they are a part of the prompt too.
+# NOTE: the API rejects more than 12 optional fields ("Schema is too complex"),
+# so every from/to pair is one range field: rooms_from + rooms_to -> rooms.
 class DimRiaCriteria(BaseModel):
     """What the user is looking for, extracted from the user's free text."""
 
@@ -83,14 +105,21 @@ class DimRiaCriteria(BaseModel):
                     "Fill it also when the user names only the city",
     )
     city: str | None = Field(default=None, description="City in Ukrainian, e.g. 'Київ'")
-    rooms_from: int | None = None
-    rooms_to: int | None = None
-    area_from: float | None = Field(default=None, description="Total area from, m2")
-    area_to: float | None = Field(default=None, description="Total area to, m2")
-    floor_from: int | None = None
-    floor_to: int | None = None
-    min_price: float | None = None
-    max_price: float | None = None
+    district: str | None = Field(
+        default=None,
+        description="City district in Ukrainian in the nominative case, "
+                    "e.g. 'Шевченківський', 'Кудрявець'",
+    )
+    rooms: IntRange | None = Field(
+        default=None, description="Number of rooms. '3 rooms' is min 3, max 3",
+    )
+    area: FloatRange | None = Field(default=None, description="Total area, m2")
+    floor: IntRange | None = Field(
+        default=None, description="Floor. 'not higher than 3' is max 3",
+    )
+    price: FloatRange | None = Field(
+        default=None, description="Price. 'up to 500' is max 500",
+    )
     currency: Literal["USD", "EUR", "UAH"] = Field(
         default="USD",
         description="Currency of the price the user gave. "

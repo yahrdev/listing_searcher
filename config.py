@@ -31,6 +31,7 @@ class StorageSettings(BaseModel):
     scores_file_name: str = "scores.json"
     references_path: str = os.path.join(BASE_DIR, "data", "references")   # saved lists of cities: <source>/...
     listings_max_age_hours: int = 6          # older saved listings are loaded from the site again
+    store_path: str = os.path.join(BASE_DIR, "data", "listings")   # all listings ever loaded: <source>.json
 
 
 class Settings(BaseSettings):

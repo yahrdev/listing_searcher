@@ -51,7 +51,8 @@ def parse_request(provider, source, settings, user_text) -> BaseModel:
     result = provider.request_to_LLM(content=build_request_message(user_text),
                                      model=settings.llm.simple_model,
                                      system=source.request_prompt,
-                                     output_py_model=source.criteria_model)
+                                     output_py_model=source.criteria_model,
+                                     max_tokens=settings.llm.max_tokens)
 
     return result.parsed        # here we know it is source.criteria_model
 

@@ -11,9 +11,10 @@ import httpx
 from pydantic import ValidationError
 
 from pipeline.file_manager import read_json, write_json
+from pipeline.listing_store import ListingStore
 from searcher.base import ListingSource
 from searcher.dim_ria.dim_ria_filters import matches_criteria
-from searcher.dim_ria.dim_ria_models import (DimRiaCity, DimRiaCriteria, DimRiaOffer,
+from searcher.dim_ria.dim_ria_models import (DimRiaCity, DimRiaCriteria, DimRiaDistrict, DimRiaOffer,
                                             DimRiaPhoto, DimRiaSearchResult, DimRiaState)
 from searcher.dim_ria.dim_ria_prompts import DIM_RIA_REQUEST_PROMPT, DIM_RIA_SCORING_PROMPT
 from searcher.dim_ria.dim_ria_url import (LANG_UK, PHOTO_SIZE, PHOTO_URL, SITE_URL,
@@ -80,11 +81,11 @@ class DimRiaLoader(ListingSource):
     #     get_ids()   -> the list of numbers from one search page
     #     get_offer() -> full data of one listing by its number
     @abstractmethod
-    def get_location_ids(self, criteria: DimRiaCriteria) -> tuple[int | None, int | None]:
-        """Turn oblast and city names into DIM.RIA ids: (state_id, city_id)."""
+    def get_location_ids(self, criteria: DimRiaCriteria) -> tuple[int | None, int | None, int | None]:
+        """Turn oblast, city and district names into DIM.RIA ids: (state_id, city_id, district_id)."""
     @abstractmethod
-    def get_ids(self, criteria: DimRiaCriteria, page: int,
-                state_id: int | None, city_id: int | None) -> list[int]:
+    def get_ids(self, criteria: DimRiaCriteria, page: int, state_id: int | None,
+                city_id: int | None, district_id: int | None) -> list[int]:
         """Return listing ids from one page of results (search gives only ids)."""
     @abstractmethod
     def get_offer(self, realty_id: int) -> DimRiaOffer | None:
@@ -154,20 +155,20 @@ class DimRiaLoader(ListingSource):
         max_pages = self._settings.source.max_pages
         max_details = self._settings.source.max_details
 
-        state_id, city_id = self.get_location_ids(criteria)
+        state_id, city_id, district_id = self.get_location_ids(criteria)
 
         result: list[Listing] = []
+        fetched: list[Listing] = []             # every loaded listing, also the ones the filters drop
         seen_ids: set[int] = set()
 
         for page in range(max_pages):
-            ids = self.get_ids(criteria, page, state_id, city_id)
+            ids = self.get_ids(criteria, page, state_id, city_id, district_id)
             if not ids:                         # no more results
                 break
 
             for realty_id in ids:
                 if len(seen_ids) >= max_details:
-                    logger.info("Stopped after %s listings (source.max_details)", max_details)
-                    return result
+                    break
                 if realty_id in seen_ids:       # duplicate
                     continue
                 seen_ids.add(realty_id)
@@ -182,11 +183,15 @@ class DimRiaLoader(ListingSource):
                     logger.warning("Skipping offer %s: %s", realty_id, e)
                     continue
 
-                if not matches_criteria(listing, criteria):
-                    continue                    # does not pass the filters
+                fetched.append(listing)         # we paid a request for it, so keep it
+                if matches_criteria(listing, criteria):
+                    result.append(listing)
 
-                result.append(listing)
+            if len(seen_ids) >= max_details:
+                logger.info("Stopped after %s listings (source.max_details)", max_details)
+                break
 
+        ListingStore(self._settings).add(fetched)
         return result
 
 
@@ -218,7 +223,7 @@ class DimRiaJSONLoader(DimRiaLoader):
 
     def get_location_ids(self, criteria):
         if not criteria.state and not criteria.city:
-            return None, None                   # search in the whole country
+            return None, None, None             # search in the whole country
 
         raw_states = self._get_reference("states.json", build_api_url("states"))
         states = [DimRiaState.model_validate(raw) for raw in raw_states]
@@ -233,22 +238,37 @@ class DimRiaJSONLoader(DimRiaLoader):
                 break
         if state is None:
             logger.warning("Oblast not found on DIM.RIA: %s / %s", criteria.state, criteria.city)
-            return None, None
+            return None, None, None
         if not criteria.city:
-            return state.stateID, None
+            return state.stateID, None, None
 
         raw_cities = self._get_reference(f"cities_{state.stateID}.json",
                                          build_api_url("cities", state_id=state.stateID))
         for raw in raw_cities:
             city = DimRiaCity.model_validate(raw)
             if self._same(city.name, criteria.city):
-                return state.stateID, city.cityID
+                return state.stateID, city.cityID, self._get_district_id(city.cityID, criteria.district)
 
         logger.warning("City not found on DIM.RIA: %s, searching in the whole oblast", criteria.city)
-        return state.stateID, None
+        return state.stateID, None, None
 
-    def get_ids(self, criteria, page, state_id, city_id):
-        params = build_params(criteria, page, state_id, city_id)
+    def _get_district_id(self, city_id: int, district: str | None) -> int | None:
+        """District name -> DIM.RIA id. None = search in the whole city."""
+        if not district:
+            return None
+        raw = self._get_reference(f"districts_{city_id}.json",
+                                  build_api_url("districts", city_id=city_id))
+        # the answer is a list inside a list: [[{...}, {...}]]
+        items = raw[0] if raw and isinstance(raw[0], list) else raw
+        for item in items:
+            found = DimRiaDistrict.model_validate(item)
+            if self._same(found.name, district):
+                return found.area_id
+        logger.warning("District not found on DIM.RIA: %s, searching in the whole city", district)
+        return None
+
+    def get_ids(self, criteria, page, state_id, city_id, district_id):
+        params = build_params(criteria, page, state_id, city_id, district_id)
         r = self.get_main_page(build_api_url("search"), params)
         try:
             return DimRiaSearchResult.model_validate(self._json(r)).items
@@ -275,7 +295,14 @@ class DimRiaJSONLoader(DimRiaLoader):
     def _same(a: str | None, b: str | None) -> bool:
         if not a or not b:
             return False
-        return a.strip().lower() == b.strip().lower()
+        return DimRiaJSONLoader._clean(a) == DimRiaJSONLoader._clean(b)
+
+    @staticmethod
+    def _clean(name: str) -> str:
+        """Lower case, one kind of apostrophe: "Солом’янський" == "солом'янський"."""
+        for sign in ("’", "ʼ", "`"):
+            name = name.replace(sign, "'")
+        return name.strip().lower()
 
     @staticmethod
     def _strip_html(text: str) -> str:
