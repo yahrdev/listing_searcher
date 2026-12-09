@@ -5,7 +5,7 @@ from abc import ABC, abstractmethod
 
 from pydantic import BaseModel
 
-from shared.models import Listing
+from shared.models import Listing, MetaValue, SearchFilter
 
 
 class ListingSource(ABC):
@@ -21,3 +21,14 @@ class ListingSource(ABC):
     @abstractmethod
     def load(self, criteria: BaseModel) -> list[Listing]:
         """Return listings. On any site problem raise SourceError."""
+
+    # --- vector database: the site knows its fields, the database knows its syntax ---
+    @abstractmethod
+    def listing_to_metadata(self, listing: Listing) -> dict[str, MetaValue]:
+        """Fields of one listing to filter by in a vector database.
+        Unknown values are left out (databases do not accept None)."""
+
+    @abstractmethod
+    def criteria_to_filter(self, criteria: BaseModel) -> SearchFilter:
+        """Criteria -> neutral filter. Keys are the same as in listing_to_metadata.
+        Empty criteria fields are left out, i.e. no limit."""

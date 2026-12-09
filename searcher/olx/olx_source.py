@@ -10,6 +10,7 @@ from pydantic import ValidationError
 
 from searcher.base import ListingSource
 from searcher.olx.olx_filters import matches_criteria
+from searcher.olx.olx_metadata import criteria_filter, listing_metadata
 from searcher.olx.olx_models import OlxCriteria, OlxNamed, OlxOffer, OlxParam
 from searcher.olx.olx_prompts import OLX_REQUEST_PROMPT, OLX_SCORING_PROMPT
 from searcher.olx.olx_url import build_api_url, build_params, build_headers
@@ -146,6 +147,13 @@ class OlxLoader(ListingSource):
                 result.append(listing)
 
         return result
+
+    # --- vector database (see searcher/base.py) ---
+    def listing_to_metadata(self, listing):
+        return listing_metadata(listing)
+
+    def criteria_to_filter(self, criteria):
+        return criteria_filter(criteria)
 
 
 class OlxJSONLoader(OlxLoader):

@@ -34,6 +34,14 @@ class StorageSettings(BaseModel):
     store_path: str = os.path.join(BASE_DIR, "data", "listings")   # all listings ever loaded: <source>.json
 
 
+class EmbeddingSettings(BaseModel):
+    embedder: str = "SentenceTransformer"                     # see retriever/embedder.py
+    model_name: str = "intfloat/multilingual-e5-base"         # downloaded once to the Hugging Face cache
+    vector_db: str = "chroma"                                 # see retriever/vector_db.py
+    db_path: str = os.path.join(BASE_DIR, "data", "chroma")  # the database is a folder on disk
+    top_k: int = 5                                            # how many listings search returns
+
+
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=os.path.join(BASE_DIR, ".env"), extra="allow")
 
@@ -43,6 +51,7 @@ class Settings(BaseSettings):
     source: SourceSettings = SourceSettings()
     llm: LLMSettings = LLMSettings()
     storage: StorageSettings = StorageSettings()
+    embedding: EmbeddingSettings = EmbeddingSettings()
 
 
 settings = Settings()

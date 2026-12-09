@@ -13,6 +13,7 @@ from pydantic import ValidationError
 from pipeline.file_manager import read_json, write_json
 from searcher.base import ListingSource
 from searcher.bon.bon_filters import matches_criteria
+from searcher.bon.bon_metadata import criteria_filter, listing_metadata
 from searcher.bon.bon_models import BonCriteria, BonOffer, BonParam
 from searcher.bon.bon_prompts import BON_REQUEST_PROMPT, BON_SCORING_PROMPT
 from searcher.bon.bon_url import (CITIES_URL, build_headers, build_offer_url, build_page_url,
@@ -185,6 +186,13 @@ class BonLoader(ListingSource):
                 result.append(listing)
 
         return result
+
+    # --- vector database (see searcher/base.py) ---
+    def listing_to_metadata(self, listing):
+        return listing_metadata(listing)
+
+    def criteria_to_filter(self, criteria):
+        return criteria_filter(criteria)
 
 
 class BonHTMLLoader(BonLoader):

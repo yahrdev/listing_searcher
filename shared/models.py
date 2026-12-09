@@ -19,6 +19,22 @@ class Param(BaseModel):
     value_key: str | None = None     # technical value, e.g. "used", "multicolor"
 
 
+# --- metadata for a vector database ---
+# Neutral format: no site and no database knows about the other.
+# The site turns Listing and criteria into it; the database turns it into its own syntax.
+MetaValue = str | int | float | bool          # vector databases keep only simple values
+
+
+class NumberRange(BaseModel):
+    """From-to for one numeric metadata field. Empty side = no limit."""
+    min: float | None = None
+    max: float | None = None
+
+
+# field -> exact value or range; a listing must match ALL of them
+SearchFilter = dict[str, MetaValue | NumberRange]
+
+
 class Listing(BaseModel):
     """A single listing. Shared across searcher, anylazer and other modules."""
     id: int

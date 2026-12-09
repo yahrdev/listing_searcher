@@ -14,6 +14,7 @@ from pipeline.file_manager import read_json, write_json
 from pipeline.listing_store import ListingStore
 from searcher.base import ListingSource
 from searcher.dim_ria.dim_ria_filters import matches_criteria
+from searcher.dim_ria.dim_ria_metadata import criteria_filter, listing_metadata
 from searcher.dim_ria.dim_ria_models import (DimRiaCity, DimRiaCriteria, DimRiaDistrict, DimRiaOffer,
                                             DimRiaPhoto, DimRiaSearchResult, DimRiaState)
 from searcher.dim_ria.dim_ria_prompts import DIM_RIA_REQUEST_PROMPT, DIM_RIA_SCORING_PROMPT
@@ -193,6 +194,13 @@ class DimRiaLoader(ListingSource):
 
         ListingStore(self._settings).add(fetched)
         return result
+
+    # --- vector database (see searcher/base.py) ---
+    def listing_to_metadata(self, listing):
+        return listing_metadata(listing)
+
+    def criteria_to_filter(self, criteria):
+        return criteria_filter(criteria)
 
 
 class DimRiaJSONLoader(DimRiaLoader):
