@@ -1,8 +1,8 @@
-# shared/errors.py
+"""Errors of the app. main.py and ingest.py catch AppError and stop with a short message."""
 
 
 class AppError(Exception):
-    """Base for all errors of the app. main.py catches this one."""
+    """Base for all errors of the app."""
 
 
 class ConfigError(AppError):
@@ -10,15 +10,15 @@ class ConfigError(AppError):
 
 
 class StorageError(AppError):
-    """Cannot read or write saved files in data/runs."""
+    """Cannot read or write saved files in data/."""
 
 
 class SourceError(AppError):
-    """Listing site (OLX, Prom, ...) gave no data."""
+    """A listing site (DIM.RIA, OLX, bon.ua) gave no data."""
 
     def __init__(self, message: str, source: str, status_code: int | None = None):
-        super().__init__(message)          # Exception stores the text
-        self.source = source               # "olx", "prom"
+        super().__init__(message)
+        self.source = source               # "dim_ria", "olx", "bon"
         self.status_code = status_code     # 403, 429, ... or None
 
 
@@ -26,9 +26,9 @@ class LLMError(AppError):
     """Any problem with the language model."""
 
 
-class LLMUnavailable(LLMError):
+class LLMUnavailableError(LLMError):
     """Model is temporarily unavailable: no internet, rate limit, server down."""
 
 
-class LLMBadAnswer(LLMError):
+class LLMBadAnswerError(LLMError):
     """Model answered, but the answer is unusable."""

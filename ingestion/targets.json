@@ -1,0 +1,12 @@
+{
+  "dim_ria": [
+    {
+    "realty_type": "apartment",
+    "state": "Київська",
+    "city": "Київ",
+    "district": "Шулявка",
+    "rooms": {"min": 2, "max": 2}
+    }
+  ],
+  "olx": []
+}

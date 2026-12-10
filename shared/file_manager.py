@@ -1,25 +1,12 @@
-# pipeline/file_manager.py
-
+"""Safe reading and writing of JSON files."""
 import json
 import os
-from datetime import date, datetime
+
 from shared.errors import StorageError
 
 
-def clean_name(text: str) -> str:
-    """Keep only letters, digits and spaces, so the name is safe for a folder."""
-    result = ""
-    for char in text:
-        if char.isalnum():
-            result += char
-        elif char == " ":
-            result += "_"
-    return result
-
-
 def create_folder(base_path: str, folder_name: str) -> str:
-
-    folder_path = os.path.join(base_path, f"{folder_name}")
+    folder_path = os.path.join(base_path, folder_name)
     os.makedirs(folder_path, exist_ok=True)
     return folder_path
 
@@ -36,7 +23,6 @@ def write_json(path: str, data) -> None:
         raise StorageError(f"No access to file: {path}") from e
     except OSError as e:
         raise StorageError(f"Cannot read or write file {path}: {e}") from e
-    
 
 
 def read_json(path: str):

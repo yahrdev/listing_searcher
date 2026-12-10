@@ -1,19 +1,25 @@
-# pipeline/run_storage.py
-import os
-from pipeline.file_manager import create_folder, read_json, write_json
-from shared.models import Listing, ListingScore
+"""Files of one search run: criteria, found listings and their scores.
+
+Folder: data/runs/<source>/<request id>/. The request id is made from the
+request text, so the same text uses the same folder (and its saved results).
+"""
 import hashlib
+import os
 import time
+
 from pydantic import BaseModel, ValidationError
+
 from shared.errors import StorageError
+from shared.file_manager import create_folder, read_json, write_json
+from shared.models import Listing, ListingScore
+
 
 class RunStorage:
-
 
     def __init__(self, settings, user_text: str):
         self._names = settings.storage
         self.folder_name = make_request_id(user_text)
-        # data/runs/<source>/<id>: the same text on another site is another run
+        # the same text on another site is another run
         source_path = os.path.join(settings.storage.files_path, settings.current_source)
         self._folder = create_folder(source_path, self.folder_name)
 
@@ -41,7 +47,7 @@ class RunStorage:
         try:
             return criteria_model.model_validate(data)
         except ValidationError as e:
-            raise StorageError(f"Saved data does not match the current model path = {path}") from e
+            raise StorageError(f"Saved data does not match the current model: {path}") from e
 
     # --- listings ---
     def save_listings(self, listings: list[Listing]) -> None:
@@ -60,7 +66,7 @@ class RunStorage:
             try:
                 listings.append(Listing.model_validate(item))
             except ValidationError as e:
-                raise StorageError(f"Saved data does not match the current model. Path = {path}") from e
+                raise StorageError(f"Saved data does not match the current model: {path}") from e
         return listings
 
     # --- scores ---
@@ -74,7 +80,8 @@ class RunStorage:
         write_json(path, data)
 
     def read_scores(self) -> list[ListingScore]:
-        data = read_json(self._path(self._names.scores_file_name))
+        path = self._path(self._names.scores_file_name)
+        data = read_json(path)
         if data is None:
             return []
         scores = []
@@ -82,12 +89,11 @@ class RunStorage:
             try:
                 scores.append(ListingScore.model_validate(item))
             except ValidationError as e:
-                raise StorageError(f"Saved data does not match the current model") from e
+                raise StorageError(f"Saved data does not match the current model: {path}") from e
         return scores
 
 
-
-
 def make_request_id(user_text: str) -> str:
+    """Short id of the request text. Case and spaces at the ends do not matter."""
     normalized = user_text.strip().lower()
     return hashlib.sha1(normalized.encode("utf-8")).hexdigest()[:8]

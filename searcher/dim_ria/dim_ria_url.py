@@ -1,5 +1,4 @@
-# searcher/dim_ria/dim_ria_url.py
-# Addresses and request parameters of the DIM.RIA API (docs-developers.ria.com/en/dim_ria).
+"""Addresses and request parameters of the DIM.RIA API (docs-developers.ria.com/en/dim_ria)."""
 from searcher.dim_ria.dim_ria_models import DimRiaCriteria
 
 PAGE_URLS = {
@@ -11,7 +10,7 @@ PAGE_URLS = {
 }
 SITE_URL = "https://dom.ria.com/uk/"                 # + beautiful_url = link for people
 PHOTO_URL = "https://cdn.riastatic.com/photos/"      # + photo file
-PHOTO_SIZE = "fl"                                    # ".../349619681.jpg" is 404, ".../349619681fl.jpg" works
+PHOTO_SIZE = "fl"                    # ".../349619681.jpg" is 404, ".../349619681fl.jpg" works
 USER_AGENT = "listing-searcher"
 ACCEPT = "application/json"
 LANG_UK = 4                                          # lang_id for Ukrainian names
@@ -30,18 +29,19 @@ FLOOR = 227
 AREA_BY_CATEGORY = {1: 214, 13: 214, 4: 215, 30: 215, 40: 215}   # total area has different ids
 
 
-def build_params(criteria: DimRiaCriteria, page: int, state_id: int | None,
+def build_params(criteria: DimRiaCriteria, operation: str, page: int, state_id: int | None,
                  city_id: int | None, district_id: int | None) -> dict:
     """Search parameters. Empty criteria fields are not sent. api_key is added in get_main_page.
 
-    DIM.RIA has NO text search: every wish of the user becomes a separate number.
+    DIM.RIA has no text search: every wish of the user becomes a separate number.
     Example. The user writes:
-        "I want to buy a 2-room apartment in Kyiv, Pecherskyi district, for up to 70 000 dollars"
+        "I want to rent a 2-room apartment in Kyiv, Pecherskyi district, for up to 20 000 UAH"
     The LLM fills DimRiaCriteria:
-        operation="sale", realty_type="apartment", state="Київська", city="Київ",
-        district="Печерський", rooms={min: 2, max: 2}, price={max: 70000}, currency="USD"
+        realty_type="apartment", state="Київська", city="Київ",
+        district="Печерський", rooms={min: 2, max: 2}, price={max: 20000}, currency="UAH"
+    operation comes from config (settings.source.dim_ria_operation), the user cannot change it.
     This function turns it into numbers (see the dictionaries above):
-        operation_type=1                  <- buy (1 = sale)
+        operation_type=3                  <- long-term rent (3 = rent)
         realty_type=2                     <- apartment
         category=1                        <- housing
         state_id=10                       <- Kyiv oblast  (found by get_location_ids)
@@ -49,17 +49,18 @@ def build_params(criteria: DimRiaCriteria, page: int, state_id: int | None,
         district_id=15189                 <- Pecherskyi   (found by get_location_ids)
         characteristic[209][from]=2       <- rooms from 2
         characteristic[209][to]=2         <- rooms to 2
-        price_cur=1                       <- dollars (1 = USD)
-        price_to=70000                    <- up to 70 000
+        price_cur=3                       <- hryvnias (3 = UAH)
+        price_to=20000                    <- up to 20 000
     httpx then builds the final URL from these params:
-        https://developers.ria.com/dom/search?operation_type=1&realty_type=2&category=1
-            &state_id=10&city_id=10&district_id=15189&characteristic[209][from]=2&characteristic[209][to]=2
-            &price_cur=1&price_to=70000&api_key=...
+        https://developers.ria.com/dom/search?operation_type=3&realty_type=2&category=1
+            &state_id=10&city_id=10&district_id=15189
+            &characteristic[209][from]=2&characteristic[209][to]=2
+            &price_cur=3&price_to=20000&api_key=...
     Wishes that have no number (balcony, pets, renovation) go to criteria.notes:
     they are not sent to the site, the LLM checks them later in the description.
     """
     params = {"page": page, "sort": "created_at",
-              "operation_type": OPERATIONS[criteria.operation]}
+              "operation_type": OPERATIONS[operation]}     # from config, not from the user
 
     category = None
     if criteria.realty_type:

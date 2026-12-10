@@ -1,7 +1,8 @@
-# models.py
-# Shared models: produced by `searcher`, consumed by `anylazer` and the rest of the project.
-from pydantic import BaseModel, Field
+"""Models shared by all modules. Every source turns its own data into Listing."""
+from datetime import datetime
 from typing import Any
+
+from pydantic import BaseModel, Field
 
 
 class Price(BaseModel):
@@ -20,8 +21,8 @@ class Param(BaseModel):
 
 
 # --- metadata for a vector database ---
-# Neutral format: no site and no database knows about the other.
-# The site turns Listing and criteria into it; the database turns it into its own syntax.
+# A neutral format, so sites and databases do not know about each other:
+# a site turns Listing and criteria into it, a database turns it into its own syntax.
 MetaValue = str | int | float | bool          # vector databases keep only simple values
 
 
@@ -36,7 +37,7 @@ SearchFilter = dict[str, MetaValue | NumberRange]
 
 
 class Listing(BaseModel):
-    """A single listing. Shared across searcher, anylazer and other modules."""
+    """One listing of any source."""
     id: int
     url: str
     title: str
@@ -46,10 +47,10 @@ class Listing(BaseModel):
     city: str | None = None
     district: str | None = None
     region: str | None = None
-    category_id: int | None = None     # OLX numeric category id (optional, useful for filtering)
+    category_id: int | None = None     # category of the site (DIM.RIA: realty type id)
     seller_id: int | None = None
     seller_name: str | None = None
-    created_at: str | None = None      # ISO timestamp as returned by OLX
+    created_at: str | None = None      # as the site returns it
     photos: list[str] = Field(default_factory=list)
     params: list[Param] = Field(default_factory=list)  # all characteristics (size, color, ...)
 
@@ -64,9 +65,8 @@ class LLMResponse(BaseModel):
     error: str | None = None
 
 
-
 class ListingScore(BaseModel):
-    """The model's opinion about ONE listing."""
+    """The model's opinion about one listing. Field descriptions are a part of the prompt."""
     id: int = Field(description="Listing id exactly as given in <listing id=...>")
     score: int = Field(description="0-100: how well the listing fits the buyer's criteria")
     reason: str = Field(description="Short reason in Ukrainian, up to 15 words")
@@ -76,9 +76,13 @@ class ListingScore(BaseModel):
     )
 
 
+class StoredListing(BaseModel):
+    """One record of the json store (shared/listing_store.py)."""
+    first_seen: datetime
+    last_seen: datetime
+    listing: Listing
+
+
 class ListingScores(BaseModel):
     """The model's answer for a whole batch of listings."""
     scores: list[ListingScore]
-
-
-

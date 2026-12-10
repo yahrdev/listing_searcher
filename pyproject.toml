@@ -1,0 +1,22 @@
+[project]
+name = "listing-searcher"
+version = "0.1.0"
+description = "Finds real estate and second-hand listings from free text with an LLM, embeddings and filters."
+requires-python = ">=3.12"
+
+# Code style: PEP 8, checked with ruff (pip install ruff, then: ruff check .)
+[tool.ruff]
+line-length = 100
+extend-exclude = ["ListingVenv", "data"]
+
+[tool.ruff.lint]
+# E/W: pycodestyle (PEP 8), F: pyflakes, I: import order, N: PEP 8 naming
+select = ["E", "W", "F", "I", "N"]
+
+[tool.ruff.lint.pep8-naming]
+# pydantic models of the DIM.RIA API keep the field names of the API (stateID, cityID, ...)
+ignore-names = ["stateID", "cityID", "isAdministrative"]
+
+[tool.ruff.lint.per-file-ignores]
+# prompts are text for the model: wrapping their lines would change the prompt
+"*_prompts.py" = ["E501"]

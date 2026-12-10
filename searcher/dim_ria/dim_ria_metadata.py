@@ -1,8 +1,9 @@
-# searcher/dim_ria/dim_ria_metadata.py
-# Listing and DimRiaCriteria -> neutral metadata and filter (format: shared/models.py).
-# The keys must be the same in both functions: the filter is checked against the metadata.
-# Unlike dim_ria_filters.py, a database drops a listing with an unknown value
-# (no field = no match), and compares the price only in the same currency.
+"""Listing and DimRiaCriteria -> neutral metadata and filter (format: shared/models.py).
+
+The keys must be the same in both functions: the filter is checked against the metadata.
+Unlike dim_ria_filters.py, a database drops a listing with an unknown value
+(no field = no match), and compares the price only in the same currency.
+"""
 from searcher.dim_ria.dim_ria_filters import param_number
 from searcher.dim_ria.dim_ria_models import DimRiaCriteria, FloatRange, IntRange
 from searcher.dim_ria.dim_ria_url import REALTY_TYPES

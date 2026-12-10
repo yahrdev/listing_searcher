@@ -16,3 +16,6 @@ data/
 # editors
 .vscode/
 .idea/
+
+# experiments
+*.npy

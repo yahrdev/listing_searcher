@@ -1,5 +1,4 @@
-# shared/text.py
-# Small text helpers shared by all sites.
+"""Text helpers shared by all sites."""
 
 
 def normalize(text: str) -> str:

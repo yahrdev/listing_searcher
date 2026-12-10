@@ -1,9 +1,12 @@
-# searcher/dim_ria/dim_ria_filters.py
-# Quick filters that need no LLM. They run BEFORE the analyzer.
-# Rule for every filter: if the value is unknown, KEEP the listing.
-# The site already filters by these values; this is a second check.
+"""Filters in code, without the LLM.
+
+matches_criteria: a second check after the site search. An unknown value keeps the listing.
+matches_target: used by ingestion. An unknown value drops the listing (see same_text).
+"""
 from searcher.dim_ria.dim_ria_models import DimRiaCriteria, FloatRange, IntRange
+from searcher.dim_ria.dim_ria_url import REALTY_TYPES
 from shared.models import Listing, Param
+from shared.text import normalize
 
 
 def find_param(listing: Listing, key: str) -> Param | None:
@@ -36,6 +39,34 @@ def matches_criteria(listing: Listing, criteria: DimRiaCriteria) -> bool:
     if not in_range(param_number(listing, "floor"), *bounds(criteria.floor)):
         return False
     return True
+
+
+def matches_target(listing: Listing, criteria: DimRiaCriteria) -> bool:
+    """Does a stored listing belong to this ingestion target?
+    Ingestion compares only these listings with the ids that the site gives for the target."""
+    if criteria.realty_type:
+        if listing.category_id != REALTY_TYPES[criteria.realty_type]:
+            return False
+    if not same_text(listing.region, criteria.state):
+        return False
+    if not same_text(listing.city, criteria.city):
+        return False
+    # works for a micro-district ("Шулявка"): DIM.RIA keeps a micro-district in the listing,
+    # so an administrative district ("Шевченківський") will not match
+    if not same_text(listing.district, criteria.district):
+        return False
+    # rooms, area, floor, price
+    return matches_criteria(listing, criteria)
+
+
+def same_text(listing_value: str | None, target_value: str | None) -> bool:
+    # the opposite rule to matches_criteria: unknown -> not in the target,
+    # so a listing that maybe is not from this target is never marked as gone
+    if not target_value:
+        return True                      # the target has no limit here
+    if not listing_value:
+        return False                     # unknown -> NOT in the target
+    return normalize(listing_value) == normalize(target_value)
 
 
 def price_ok(listing: Listing, criteria: DimRiaCriteria) -> bool:

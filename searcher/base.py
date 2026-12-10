@@ -1,6 +1,7 @@
-# searcher/base.py
-# What every listing site must give to the rest of the project.
-# This file imports nothing from the site folders (olx/, ...), so there is no circular import.
+"""What every listing site must give to the rest of the project.
+
+This file imports nothing from the site folders, so there is no circular import.
+"""
 from abc import ABC, abstractmethod
 
 from pydantic import BaseModel
@@ -31,4 +32,17 @@ class ListingSource(ABC):
     @abstractmethod
     def criteria_to_filter(self, criteria: BaseModel) -> SearchFilter:
         """Criteria -> neutral filter. Keys are the same as in listing_to_metadata.
-        Empty criteria fields are left out, i.e. no limit."""
+        Empty criteria fields are left out, so they are no limit."""
+
+    # --- ingestion: only DIM.RIA has it now, other sites raise NotImplementedError ---
+    def load_ids(self, criteria: BaseModel) -> list[int]:
+        """Ids of the listings that fit the criteria (search only, no details)."""
+        raise NotImplementedError(f"{type(self).__name__} does not support ingestion")
+
+    def load_listings(self, ids: list[int]) -> list[Listing]:
+        """Full listings by their ids."""
+        raise NotImplementedError(f"{type(self).__name__} does not support ingestion")
+
+    def matches_target(self, listing: Listing, criteria: BaseModel) -> bool:
+        """Does a stored listing belong to this ingestion target?"""
+        raise NotImplementedError(f"{type(self).__name__} does not support ingestion")

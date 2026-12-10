@@ -1,12 +1,10 @@
-# searcher/dim_ria/dim_ria_prompts.py
-# System prompts for DIM.RIA: how to read the user's request and how to score real estate listings.
+"""System prompts for DIM.RIA: how to read the request and how to score listings."""
 
 DIM_RIA_REQUEST_PROMPT = """You turn a buyer's or renter's free-text request into search criteria for a DIM.RIA real estate search.
 The request is inside <request>. It may be in Ukrainian or Russian.
 
 Rules:
 - Fill only what the user actually said. Never invent values. Leave other fields empty.
-- operation: "sale" if the user wants to buy, "rent" for long-term rent, "daily_rent" for rent by the day.
 - realty_type: only if the user said what they want (apartment, room, house, ...).
 - city: in Ukrainian. state: the oblast of this city in Ukrainian as one word, e.g. "Київська".
 - district: the city district in the nominative case: "в Шевченківському районі" means "Шевченківський".

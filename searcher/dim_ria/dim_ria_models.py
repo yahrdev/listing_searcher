@@ -1,5 +1,6 @@
-from pydantic import BaseModel, Field
 from typing import Any, Literal
+
+from pydantic import BaseModel, Field
 
 
 class DimRiaState(BaseModel):
@@ -91,10 +92,7 @@ class FloatRange(BaseModel):
 class DimRiaCriteria(BaseModel):
     """What the user is looking for, extracted from the user's free text."""
 
-    operation: Literal["sale", "rent", "daily_rent"] = Field(
-        default="sale",
-        description="sale = buy, rent = long-term rent, daily_rent = rent by the day",
-    )
+    # no "operation" here: it comes from config (settings.source.dim_ria_operation)
     realty_type: Literal["apartment", "room", "house", "part_of_house",
                          "townhouse", "office", "commercial"] | None = Field(
         default=None, description="Type of the property, only if the user said",
@@ -121,9 +119,8 @@ class DimRiaCriteria(BaseModel):
         default=None, description="Price. 'up to 500' is max 500",
     )
     currency: Literal["USD", "EUR", "UAH"] = Field(
-        default="USD",
-        description="Currency of the price the user gave. "
-                    "If no currency was said: USD for sale, UAH for rent",
+        default="UAH",
+        description="Currency of the price the user gave. If no currency was said: UAH",
     )
     notes: str | None = Field(
         default=None,
