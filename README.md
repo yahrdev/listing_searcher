@@ -1,13 +1,13 @@
 # ListingSearcher
 
-Finds listings (real estate, second-hand items) from a free-text request.
+Finds real estate listings from a free-text request.
 
 You write what you want in your own words, for example:
 
 > Знайди мені квартиру в Києві на 2 кімнати з бойлером, поверх 1-4
 
 The program turns the text into search criteria with an LLM, finds the closest
-listings in its own database (metadata filters + embeddings) and asks the LLM
+listings in its own database (metadata filters + hybrid search) and asks the LLM
 to score every found listing against the request.
 
 ## How it works
@@ -24,7 +24,7 @@ DIM.RIA API: ids of listings                LLM: text -> criteria
    |                                           |
    v                                           v
 compare with our json store                 vector database: metadata filter
-   |-- gone     -> delete                      + embeddings -> top_k ids
+   |-- gone     -> delete                      + embeddings + keywords -> top_k ids
    |-- still on -> update last_seen            |
    '-- new      -> load details                v
    |                                        json store: full listings by id
@@ -45,16 +45,33 @@ json store + vector database                   v
 | Database | File | What it keeps |
 |---|---|---|
 | Json store | `data/listings/<source>.json` | full listings, `first_seen`, `last_seen`. The source of truth. |
-| Vector database (Chroma) | `data/chroma/` | a vector of the listing text + metadata for filters. Search returns only ids. |
+| Vector database (Chroma) | `data/chroma/` | the listing text, its vector and metadata for filters. Search returns only ids. |
 
 The vector database can always be built again from the json store.
 
-### Why filters and embeddings together
+### Filters and hybrid search
 
 Numbers (rooms, floor, price, city) are exact, so they go to **metadata filters**.
-Free wishes ("з бойлером", "тихий двір") have no field, so they go to
-**embeddings**: the text of the request is compared with the text of every
-listing by meaning. The model is `intfloat/multilingual-e5-base`.
+Free wishes ("з бойлером", "тихий двір") have no field, so two searches look for
+them in the listing text:
+
+- **Embeddings** compare the request and the listing by meaning. The model is
+  `intfloat/multilingual-e5-base`.
+- **Keyword search (BM25)** finds exact words, which embeddings can miss. Words
+  are put in the base form first ("бойлером" -> "бойлер") with `pymorphy3`.
+
+The two rankings are merged with Reciprocal Rank Fusion: it uses only the places
+in the lists, because the scores of the two searches have different scales.
+
+### Checking the LLM answer
+
+The LLM gives every listing a score, a short reason, quotes from the listing that
+support the score, and a list of missing facts. The code does not trust the answer:
+
+- the answer must match a Pydantic model;
+- scores for unknown listing ids are dropped;
+- a quote that is not in the listing text is removed and written to the log;
+- a listing with missing facts cannot get more than `llm.max_score_with_missing`.
 
 ## Project structure
 
@@ -65,16 +82,18 @@ config.py               all settings
 interactor/             the request text
 pipeline/               search pipeline and the files of one run
 ingestion/              ingestion steps and targets.json
-retriever/              embedder, vector database, search by meaning
-analyzer/               LLM provider and user messages for the LLM
-searcher/               listing sites: DIM.RIA, OLX, bon.ua
+retriever/              embedder, vector database, index of listings
+  hybrid_search/        keyword search, merging it with search by meaning
+analyzer/               LLM steps: read the request, score listings, check the answer
+searcher/               listing sites (now DIM.RIA)
   base.py               what every site must give to the project
   <site>/               API/HTML reading, criteria model, prompts, filters
 shared/                 models, json store, errors, small helpers
 ```
 
-Every site has its own criteria model and prompts, because the sites have
-different fields: DIM.RIA has rooms and floors, OLX has sizes and colors.
+Every site has its own criteria model and prompts, because different sites
+have different fields. A new site is a new folder in `searcher/` and one line
+in `searcher/listing_source_register.py`.
 
 ## Setup
 
@@ -112,7 +131,8 @@ The results are in `data/runs/<source>/<request id>/`:
 
 - `request.json`: the criteria that the LLM found in the text
 - `listings.json`: the found listings
-- `scores.json`: a score from 0 to 100, a short reason and the missing facts for every listing
+- `scores.json`: a score from 0 to 100, a short reason, quotes and the missing facts for
+  every listing
 
 Logs are in `data/app.log` and `data/ingestion.log`.
 
@@ -122,33 +142,32 @@ Everything is in `config.py`. The most useful ones:
 
 | Setting | Meaning |
 |---|---|
-| `current_source` | `dim_ria`, `olx` or `bon` |
+| `current_source` | the listing site; now only `dim_ria` |
 | `source.dim_ria_operation` | DIM.RIA searches only this: `rent`, `sale` or `daily_rent` |
 | `embedding.top_k` | how many listings search returns |
+| `embedding.rrf_k` | constant of Reciprocal Rank Fusion: `1 / (rrf_k + place)` |
 | `ingestion.api_calls_restriction` | new listings loaded for one target in one run |
 | `llm.max_listings` | listings sent to the LLM in one run |
+| `llm.max_description_chars` | longer descriptions are cut before they go to the LLM |
+| `llm.max_score_with_missing` | the highest score for a listing with missing facts |
 
 ## Status
 
-- **DIM.RIA**: full support (ingestion + search).
-- **OLX, bon.ua**: the site readers, criteria, prompts and filters are ready,
-  but they have no ingestion yet, so they are not connected to the new search.
+- **DIM.RIA**: ingestion, hybrid search and LLM scoring work.
 
 ## TODO
 
 1. [ ] **Telegram bot.** The user sends a request in Telegram and gets the best
    listings back. The bot will live in `interactor/`; now the request is a
    string in `interactor/interactor.py`.
-2. [ ] **Keyword search (hybrid search).** Add BM25 next to the embeddings and
-   merge both rankings (for example, with Reciprocal Rank Fusion). Embeddings
-   find the topic, but miss exact words: a short listing without "бойлер" can be
-   closer to the request "бойлер" than a long listing that has it. Ukrainian
-   word forms ("бойлер", "бойлером") need lemmatization first.
-   See `retriever/embedding_process.py`.
-3. [ ] **Tests (pytest).** Start with the logic that needs no network, LLM or
+2. [ ] **Tests (pytest).** Start with the logic that needs no network, LLM or
    embedding model: ingestion id comparison (`new_ids`, `delete_ids`), filters
    (`matches_target`, `matches_criteria`), `ChromaDatabase._to_where`,
    DIM.RIA `build_params` and `ListingStore` on a temporary folder.
+3. [ ] **Safe model changes (schema evolution).** If a field of a Pydantic model
+   is renamed, old JSON files may not load or may silently lose the value, and
+   the prompts keep the old name. Add a migration for saved data and a test
+   that reads an old file and checks the field names used in the prompts.
 
 ## Code style
 

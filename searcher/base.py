@@ -34,7 +34,7 @@ class ListingSource(ABC):
         """Criteria -> neutral filter. Keys are the same as in listing_to_metadata.
         Empty criteria fields are left out, so they are no limit."""
 
-    # --- ingestion: only DIM.RIA has it now, other sites raise NotImplementedError ---
+    # --- ingestion: a site without it raises NotImplementedError ---
     def load_ids(self, criteria: BaseModel) -> list[int]:
         """Ids of the listings that fit the criteria (search only, no details)."""
         raise NotImplementedError(f"{type(self).__name__} does not support ingestion")

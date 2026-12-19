@@ -6,11 +6,9 @@ from pydantic import BaseModel
 
 from shared.models import Listing
 
-MAX_DESCRIPTION_CHARS = 500   # long descriptions cost tokens
-
 
 def format_criteria(criteria: BaseModel) -> str:
-    """Turn criteria of any source into lines like 'size: 41'. Empty fields are skipped."""
+    """Turn criteria of any source into lines like 'city: Київ'. Empty fields are skipped."""
     lines = []
     for field, value in criteria.model_dump().items():
         if field == "query":         # the search phrase is not needed for scoring
@@ -21,22 +19,26 @@ def format_criteria(criteria: BaseModel) -> str:
     return "\n".join(lines)
 
 
-def format_listing(listing: Listing) -> str:
-    """Turn one listing into a short text block with only what the model needs."""
+def format_listing(listing: Listing, max_description_chars: int) -> str:
+    """Turn one listing into a short text block with only what the model needs.
+
+    description_is_cut tells the model that it does not see the whole description.
+    """
     if listing.price.label:
         price = listing.price.label
     else:
         price = "not specified"
 
-    # "Розмір: 41; Колір: Синій"
+    # e.g. "Кімнат: 2; Поверх: 3"
     param_parts = []
     for param in listing.params:
         param_parts.append(f"{param.name}: {param.value}")
     params_text = "; ".join(param_parts)
 
     description = listing.description
-    if len(description) > MAX_DESCRIPTION_CHARS:
-        description = description[:MAX_DESCRIPTION_CHARS] + "..."
+    is_cut = len(description) > max_description_chars
+    if is_cut:
+        description = description[:max_description_chars] + "..."
 
     return (
         f'<listing id="{listing.id}">\n'
@@ -45,16 +47,18 @@ def format_listing(listing: Listing) -> str:
         f"condition: {listing.condition}\n"
         f"city: {listing.city}\n"
         f"params: {params_text}\n"
+        f"description_is_cut: {is_cut}\n"
         f"description: {description}\n"
         f"</listing>"
     )
 
 
-def build_user_message(criteria: BaseModel, listings: list[Listing]) -> list[dict]:
+def build_user_message(criteria: BaseModel, listings: list[Listing],
+                       max_description_chars: int) -> list[dict]:
     """Content for request_to_llm: the criteria first, then all listings."""
     parts = ["<criteria>\n" + format_criteria(criteria) + "\n</criteria>"]
     for listing in listings:
-        parts.append(format_listing(listing))
+        parts.append(format_listing(listing, max_description_chars))
 
     text = "\n\n".join(parts)
     return [{"type": "text", "text": text}]

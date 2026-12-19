@@ -9,15 +9,15 @@ class Price(BaseModel):
     amount: float | None = None   # None if there is no price or it is not a number
     currency: str | None = None   # e.g. "UAH"
     is_free: bool = False         # listing is marked as free
-    label: str = ""               # price as displayed on the site, e.g. "370 грн."
+    label: str = ""               # price as displayed on the site, e.g. "17000 грн"
 
 
 class Param(BaseModel):
-    """One characteristic of a listing (size, color, brand, ...)."""
-    key: str                         # technical id, e.g. "size", "color"
-    name: str = ""                   # label for people, e.g. "Розмір"
-    value: str = ""                  # value for people, e.g. "43", "Синій"
-    value_key: str | None = None     # technical value, e.g. "used", "multicolor"
+    """One characteristic of a listing (rooms, floor, area, ...)."""
+    key: str                         # technical id, e.g. "rooms", "floor"
+    name: str = ""                   # label for people, e.g. "Кімнат"
+    value: str = ""                  # value for people, e.g. "2"
+    value_key: str | None = None     # technical value, if the site has one
 
 
 # --- metadata for a vector database ---
@@ -52,7 +52,7 @@ class Listing(BaseModel):
     seller_name: str | None = None
     created_at: str | None = None      # as the site returns it
     photos: list[str] = Field(default_factory=list)
-    params: list[Param] = Field(default_factory=list)  # all characteristics (size, color, ...)
+    params: list[Param] = Field(default_factory=list)  # all characteristics (rooms, floor, ...)
 
 
 class LLMResponse(BaseModel):
@@ -70,6 +70,10 @@ class ListingScore(BaseModel):
     id: int = Field(description="Listing id exactly as given in <listing id=...>")
     score: int = Field(description="0-100: how well the listing fits the buyer's criteria")
     reason: str = Field(description="Short reason in Ukrainian, up to 15 words")
+    evidence: list[str] = Field(
+        default_factory=list,
+        description="Exact quotes from the listing that support the score, not translated",
+    )
     missing: list[str] = Field(
         default_factory=list,
         description="Facts the buyer asked for that the listing does not tell, in Ukrainian",

@@ -10,19 +10,19 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 class LLMSettings(BaseModel):
     provider: str = "Anthropic"              # see analyzer/llm_provider.py
     simple_model: str = "claude-haiku-5-5"
-    max_tokens: int = 4000                   # enough for the scores of one batch
+    max_tokens: int = 8000                   # enough for the scores of one batch
     batch_size: int = 15                     # listings in one request to the model
     max_listings: int = 40                   # limit: listings sent to the model in one run
+    max_description_chars: int = 2000        # longer descriptions are cut: they cost tokens
+    max_score_with_missing: int = 80         # the highest score if some facts are missing
 
 
 class SourceSettings(BaseModel):
     """Limits for the listing sites, so they do not block us."""
     max_pages: int = 1                       # search result pages in one run
-    page_size: int = 40                      # OLX: listings on one page
     pause_seconds: float = 1.0               # pause between two requests to a site
     max_details: int = 10                    # one request per listing (DIM.RIA key: 30 per hour)
-    # DIM.RIA searches only this operation: "sale", "rent" or "daily_rent".
-    # For "sale", check the default currency in searcher/dim_ria/dim_ria_models.py
+    # "sale", "rent" or "daily_rent". The default currency of the criteria (UAH) fits rent.
     dim_ria_operation: str = "rent"
 
 
@@ -42,6 +42,7 @@ class EmbeddingSettings(BaseModel):
     vector_db: str = "chroma"                                 # see retriever/vector_db.py
     db_path: str = os.path.join(BASE_DIR, "data", "chroma")
     top_k: int = 15                                           # listings returned by search
+    rrf_k: int = 60                                           # hybrid search: 1 / (rrf_k + place)
 
 
 class IngestionSettings(BaseModel):
@@ -54,7 +55,7 @@ class Settings(BaseSettings):
 
     anthropic_api_key: str | None = None      # ANTHROPIC_API_KEY in .env
     ria_api_key: str | None = None            # RIA_API_KEY in .env (DIM.RIA)
-    current_source: str = "dim_ria"           # "dim_ria", "olx" or "bon"
+    current_source: str = "dim_ria"           # see searcher/listing_source_register.py
     source: SourceSettings = SourceSettings()
     llm: LLMSettings = LLMSettings()
     storage: StorageSettings = StorageSettings()

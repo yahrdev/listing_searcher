@@ -1,6 +1,6 @@
 """DIM.RIA (dom.ria.com): real estate listings from the official JSON API.
 
-Unlike OLX, DIM.RIA search gives only listing ids, nothing else:
+DIM.RIA search gives only listing ids, nothing else:
     /dom/search?...     -> {"items": [13336044, 14076392], "count": 2}
 To see a listing, the API needs one more request for each id:
     /dom/info/13336044  -> price, description, rooms, photos
@@ -55,11 +55,15 @@ class DimRiaLoader(ListingSource):
 
     criteria_model = DimRiaCriteria
     request_prompt = DIM_RIA_REQUEST_PROMPT
-    scoring_prompt = DIM_RIA_SCORING_PROMPT
 
     def __init__(self, settings):
         super().__init__(settings)
         self._requests_made = 0
+
+        # the same limit is checked in code after the answer (analyzer/listings_analyzer.py)
+        max_score = settings.llm.max_score_with_missing
+        self.scoring_prompt = DIM_RIA_SCORING_PROMPT.format(max_score_with_missing=max_score,
+                                                            full_match_from=max_score + 1)
 
     def get_main_page(self, url: str, params: dict) -> httpx.Response:
         """One request to the API, with a pause before every request but the first."""

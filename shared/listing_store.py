@@ -8,15 +8,16 @@ from shared.models import Listing, StoredListing
 
 class ListingStore:
     """One file per source with every listing that ingestion has loaded.
-    It is the source of truth: the vector database keeps only vectors and
-    metadata, and the full listings are read from here by id.
+    It is the source of truth: the vector database is used only to find ids,
+    and the full listings are read from here by id.
 
     File: data/listings/<source>.json
     {
       "349619681": {"first_seen": "...", "last_seen": "...", "listing": {...}},
       ...
     }
-    A listing is stored once, under its id. Adding it again updates the data and last_seen.
+    A listing is stored once, under its id (json keys are always str).
+    Adding it again updates the data and last_seen.
     """
 
     def __init__(self, settings):
@@ -50,7 +51,7 @@ class ListingStore:
         data = read_json(self._path) or {}
         now = datetime.now().isoformat(timespec="seconds")
         for listing_id in ids:
-            item = data.get(str(listing_id))        # keys in json are always str
+            item = data.get(str(listing_id))
             if item is not None:
                 item["last_seen"] = now
         write_json(self._path, data)
@@ -62,7 +63,7 @@ class ListingStore:
             return
         data = read_json(self._path) or {}
         for listing_id in ids:
-            data.pop(str(listing_id), None)        # keys in json are always str
+            data.pop(str(listing_id), None)
         write_json(self._path, data)
 
     def read_ids(self) -> list[int]:
@@ -70,7 +71,7 @@ class ListingStore:
         data = read_json(self._path) or {}
         result = []
         for key in data.keys():
-            result.append(int(key))                # keys in json are always str
+            result.append(int(key))
         return result
 
     def read_all_stored(self) -> list[StoredListing]:
@@ -87,7 +88,7 @@ class ListingStore:
         data = read_json(self._path) or {}
         result = []
         for listing_id in ids:
-            item = data.get(str(listing_id))       # keys in json are always str
+            item = data.get(str(listing_id))
             if item is not None:
                 result.append(Listing.model_validate(item["listing"]))
         return result

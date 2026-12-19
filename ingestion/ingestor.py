@@ -9,7 +9,7 @@ For every target in targets.json:
 import logging
 
 from ingestion.helpers import delete_ids, new_ids, read_db, read_targets, write_db
-from retriever.embedding_process import EmbeddingProcess
+from retriever.listing_index import ListingIndex
 from searcher.listing_source_register import get_listing_source
 from shared.listing_store import ListingStore
 
@@ -22,7 +22,7 @@ def load_data(settings):
     source_class = get_listing_source(settings=settings)
     source = source_class(settings=settings)
 
-    embedding_process = EmbeddingProcess(settings, source)
+    listing_index = ListingIndex(settings, source)
 
     targets = read_targets(settings, settings.current_source, source.criteria_model)
 
@@ -44,7 +44,7 @@ def load_data(settings):
         if len(source_ids) < settings.source.max_pages * IDS_PER_PAGE:
             gone_ids = delete_ids(source_ids, target_db_ids)
             ListingStore(settings).delete(gone_ids)
-            embedding_process.delete_listings(gone_ids)
+            listing_index.delete_listings(gone_ids)
             logger.info("Deleted %s listings that are gone from the site", len(gone_ids))
         else:
             logger.warning("Not all pages were read (source.max_pages), nothing is deleted")
@@ -57,5 +57,5 @@ def load_data(settings):
 
         new_listings = source.load_listings(ids_to_load)
         write_db(settings, new_listings)
-        embedding_process.new_listings_to_db(new_listings)
+        listing_index.new_listings_to_db(new_listings)
         logger.info("Added %s new listings", len(new_listings))

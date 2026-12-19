@@ -14,11 +14,11 @@ class StorageError(AppError):
 
 
 class SourceError(AppError):
-    """A listing site (DIM.RIA, OLX, bon.ua) gave no data."""
+    """A listing site (for example, DIM.RIA) gave no data."""
 
     def __init__(self, message: str, source: str, status_code: int | None = None):
         super().__init__(message)
-        self.source = source               # "dim_ria", "olx", "bon"
+        self.source = source               # for example, "dim_ria"
         self.status_code = status_code     # 403, 429, ... or None
 
 

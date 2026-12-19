@@ -1,10 +1,10 @@
-"""Retriever: connects a listing source, an embedder and a vector database."""
+"""Index of listings: adds, deletes and finds them in the vector database."""
 from retriever.embedder import get_embedder
 from retriever.vector_db import get_vector_db
 from shared.models import Listing
 
 
-class EmbeddingProcess:
+class ListingIndex:
 
     def __init__(self, settings, source):
         # source: the site object, it turns listings into metadata and criteria into filters
@@ -28,16 +28,9 @@ class EmbeddingProcess:
             str_ids.append(str(listing_id))       # the vector database keeps ids as str
         self._db.delete(ids=str_ids)
 
-    def search_ids(self, text: str, criteria) -> list[int]:
+    def search_by_meaning(self, text: str, criteria) -> list[int]:
         """Ids of the closest listings that pass the criteria filters, best first.
-        Full listings are read from the json store by these ids.
-
-        TODO: add keyword search (BM25) next to the embeddings and merge both
-        rankings (hybrid search, e.g. Reciprocal Rank Fusion). Embeddings find
-        the topic, but miss exact words: a short listing without "бойлер" can be
-        closer to the request "бойлер" than a long listing that has it.
-        Ukrainian word forms ("бойлер", "бойлером") need lemmatization first.
-        """
+        Full listings are read from the json store by these ids."""
         filters = self._source.criteria_to_filter(criteria)
         found = self._db.search(text=text, filters=filters)
 
@@ -45,6 +38,11 @@ class EmbeddingProcess:
         for listing_id, distance in found:
             result.append(int(listing_id))
         return result
+
+    def get_texts(self, criteria) -> dict[int, str]:
+        """{id: text} of all listings that pass the criteria filters, for keyword search."""
+        filters = self._source.criteria_to_filter(criteria)
+        return self._db.get_texts(filters=filters)
 
     def _listing_to_text(self, listing: Listing) -> str:
         # only the text with meaning: numbers go to the metadata

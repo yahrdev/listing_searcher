@@ -1,7 +1,7 @@
 [project]
 name = "listing-searcher"
 version = "0.1.0"
-description = "Finds real estate and second-hand listings from free text with an LLM, embeddings and filters."
+description = "Finds real estate listings from free text with an LLM, embeddings and filters."
 requires-python = ">=3.12"
 
 # Code style: PEP 8, checked with ruff (pip install ruff, then: ruff check .)

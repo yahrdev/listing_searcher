@@ -23,6 +23,10 @@ class VectorDatabase(ABC):
         """One record by id, or None."""
 
     @abstractmethod
+    def get_texts(self, filters: dict = None) -> dict[int, str]:
+        """{id: text} of ALL records that pass the filters (no top_k limit)."""
+
+    @abstractmethod
     def search(self, text: str, filters: dict = None):
         """[(id, distance), ...] of the closest records, best first."""
 
@@ -73,6 +77,16 @@ class ChromaDatabase(VectorDatabase):
         )
         # one list per query; we sent one query
         return list(zip(result["ids"][0], result["distances"][0]))
+
+    def get_texts(self, filters: dict = None) -> dict[int, str]:
+        result = self._collection.get(
+            where=self._to_where(filters=filters),
+            include=["documents"],
+        )
+        texts = {}
+        for listing_id, text in zip(result["ids"], result["documents"]):
+            texts[int(listing_id)] = text          # Chroma keeps ids as str
+        return texts
 
     def delete(self, ids: list[str]):
         if not ids:
