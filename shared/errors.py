@@ -32,3 +32,7 @@ class LLMUnavailableError(LLMError):
 
 class LLMBadAnswerError(LLMError):
     """Model answered, but the answer is unusable."""
+
+
+class DatasetError(AppError):
+    """The evaluation dataset is missing, empty or broken."""

@@ -61,6 +61,7 @@ def orchestrator(settings):
     analyze_listings(provider=llmprovider,
                      source=source,
                      listings=listings,
+                     user_text=user_text,
                      criteria=criteria,
                      settings=settings,
                      storage=storage)

@@ -9,10 +9,10 @@ from shared.text import normalize
 logger = logging.getLogger(__name__)
 
 
-def analyze_batch(provider, source, batch, criteria, settings) -> list[ListingScore]:
+def analyze_batch(provider, source, batch, user_text, criteria, settings) -> list[ListingScore]:
     """One request to the model: score one batch of listings."""
     result = provider.request_to_llm(
-        content=build_user_message(criteria=criteria, listings=batch,
+        content=build_user_message(user_text=user_text, criteria=criteria, listings=batch,
                                    max_description_chars=settings.llm.max_description_chars),
         model=settings.llm.simple_model,
         system=source.scoring_prompt,
@@ -70,7 +70,7 @@ def clean_text(text: str) -> str:
     return " ".join(normalize(text).split())
 
 
-def analyze_listings(provider, source, listings, criteria, settings, storage) -> None:
+def analyze_listings(provider, source, listings, user_text, criteria, settings, storage) -> None:
     """Score listings that have no score yet, batch by batch. Save after every batch,
     so a failed batch does not lose the scores of the others."""
     done_ids = set()
@@ -91,7 +91,7 @@ def analyze_listings(provider, source, listings, criteria, settings, storage) ->
     batches = split_into_batches(todo, settings.llm.batch_size)
     for batch in batches:
         try:
-            scores = analyze_batch(provider, source, batch, criteria, settings)
+            scores = analyze_batch(provider, source, batch, user_text, criteria, settings)
             storage.append_scores(scores)
         except LLMBadAnswerError as e:
             batch_ids = [listing.id for listing in batch]

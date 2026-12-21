@@ -47,7 +47,17 @@ class EmbeddingSettings(BaseModel):
 
 class IngestionSettings(BaseModel):
     target_file_name: str = os.path.join(BASE_DIR, "ingestion", "targets.json")
-    api_calls_restriction: int = 25          # new listings loaded for one target in one run
+    api_calls_restriction: int = 3          # new listings loaded for one target in one run
+
+
+class EvaluationSettings(BaseModel):
+    """Evaluation of the search, see evaluation/README.md."""
+    dataset_file: str = os.path.join(BASE_DIR, "evaluation", "dataset.json")
+    results_path: str = os.path.join(BASE_DIR, "evaluation", "results")    # one file per run
+    # a frozen copy of the data: ingestion must not change it
+    store_path: str = os.path.join(BASE_DIR, "data", "evaluation", "listings")
+    db_path: str = os.path.join(BASE_DIR, "data", "evaluation", "chroma")
+    top_k_small: int = 5                     # recall@5; the big k is embedding.top_k
 
 
 class Settings(BaseSettings):
@@ -61,6 +71,7 @@ class Settings(BaseSettings):
     storage: StorageSettings = StorageSettings()
     embedding: EmbeddingSettings = EmbeddingSettings()
     ingestion: IngestionSettings = IngestionSettings()
+    evaluation: EvaluationSettings = EvaluationSettings()
 
 
 settings = Settings()

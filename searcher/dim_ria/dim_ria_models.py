@@ -124,6 +124,6 @@ class DimRiaCriteria(BaseModel):
     )
     notes: str | None = Field(
         default=None,
-        description="Any other wish that does not fit the fields above "
-                    "(pets, renovation, no commission, ...)",
+        description="The user's request text for the search: as close to the original "
+                    "as possible, without greetings, thanks, names and contacts",
     )

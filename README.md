@@ -78,6 +78,7 @@ support the score, and a list of missing facts. The code does not trust the answ
 ```
 main.py                 search: request -> criteria -> listings -> scores
 ingest.py               ingestion: targets -> our database
+evaluate.py             evaluation of the search on the test requests
 config.py               all settings
 interactor/             the request text
 pipeline/               search pipeline and the files of one run
@@ -89,6 +90,7 @@ searcher/               listing sites (now DIM.RIA)
   base.py               what every site must give to the project
   <site>/               API/HTML reading, criteria model, prompts, filters
 shared/                 models, json store, errors, small helpers
+evaluation/             test requests and the right listings for them
 ```
 
 Every site has its own criteria model and prompts, because different sites
@@ -135,6 +137,25 @@ The results are in `data/runs/<source>/<request id>/`:
   every listing
 
 Logs are in `data/app.log` and `data/ingestion.log`.
+
+3. Check the search on the test requests (no LLM, free):
+
+   ```bash
+   python evaluate.py
+   ```
+
+## Evaluation
+
+17 test requests with the right listings for them, checked by a person. The search is
+run in three modes and compared:
+
+| Mode | recall@5 | recall@15 | MRR |
+|---|---|---|---|
+| keyword (BM25) | 0.66 | 0.83 | 0.65 |
+| embeddings | 0.52 | 0.72 | 0.65 |
+| hybrid (RRF) | 0.55 | 0.72 | 0.65 |
+
+Details, the dataset and why the listings are not in git: [evaluation/README.md](evaluation/README.md).
 
 ## Settings
 

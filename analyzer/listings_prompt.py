@@ -13,6 +13,8 @@ def format_criteria(criteria: BaseModel) -> str:
     for field, value in criteria.model_dump().items():
         if field == "query":         # the search phrase is not needed for scoring
             continue
+        if field == "notes":         # the model reads the wishes in the user's own words
+            continue
         if value is None:
             continue
         lines.append(f"{field}: {value}")
@@ -53,10 +55,15 @@ def format_listing(listing: Listing, max_description_chars: int) -> str:
     )
 
 
-def build_user_message(criteria: BaseModel, listings: list[Listing],
+def build_user_message(user_text: str, criteria: BaseModel, listings: list[Listing],
                        max_description_chars: int) -> list[dict]:
-    """Content for request_to_llm: the criteria first, then all listings."""
-    parts = ["<criteria>\n" + format_criteria(criteria) + "\n</criteria>"]
+    """Content for request_to_llm: the user's text, the criteria, then all listings.
+
+    The user's text goes as it is: words like "бажано" or "обов'язково" are lost
+    if only the notes from the criteria are sent.
+    """
+    parts = ["<request>\n" + user_text + "\n</request>",
+             "<criteria>\n" + format_criteria(criteria) + "\n</criteria>"]
     for listing in listings:
         parts.append(format_listing(listing, max_description_chars))
 
