@@ -7,6 +7,7 @@ Unlike dim_ria_filters.py, a database drops a listing with an unknown value
 from searcher.dim_ria.dim_ria_filters import param_number
 from searcher.dim_ria.dim_ria_models import DimRiaCriteria, FloatRange, IntRange
 from searcher.dim_ria.dim_ria_url import REALTY_TYPES
+from knowledge_graph.locations_graph import LocationGraph
 from shared.models import Listing, MetaValue, NumberRange, SearchFilter
 from shared.text import normalize
 
@@ -27,15 +28,18 @@ def listing_metadata(listing: Listing) -> dict[str, MetaValue]:
     return {key: value for key, value in values.items() if value is not None}
 
 
-def criteria_filter(criteria: DimRiaCriteria) -> SearchFilter:
+def criteria_filter(criteria: DimRiaCriteria, location_graph: LocationGraph) -> SearchFilter:
     """Criteria -> filter with the same keys as listing_metadata. Empty fields = no limit."""
     result: SearchFilter = {}
 
     if criteria.realty_type:
         result["realty_type_id"] = REALTY_TYPES[criteria.realty_type]
 
-    # no "district": a listing keeps a micro-district ("Нивки"), the criteria an administrative
-    # district ("Шевченківський"), so an exact match would drop the right listings
+    # a listing keeps a micro-district ("Нивки"), the user may name an administrative
+    # district ("Шевченківський"): the graph turns the names into all micro-districts
+    if criteria.districts:
+        result["district"] = [normalize(name) for name in location_graph.expand(criteria.districts)]
+
     for key, value in (("region", criteria.state),
                        ("city", criteria.city)):
         if value:

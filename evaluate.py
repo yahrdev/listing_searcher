@@ -2,7 +2,8 @@
 
 Runs every request of evaluation/dataset.json through three search modes
 (keyword, embeddings, hybrid) on the frozen data and prints recall@5, recall@15
-and MRR. No LLM calls. See evaluation/README.md.
+and MRR. "filters only" is the baseline: the filtered listings in a random order.
+No LLM calls. See evaluation/README.md.
 """
 import logging
 import os
@@ -20,13 +21,13 @@ logger = logging.getLogger(__name__)
 
 def print_table(result: dict) -> None:
     """The result as a table, for a person."""
-    print(f"{'mode':<12}{'recall@5':>10}{'recall@15':>11}{'MRR':>8}")
+    print(f"{'mode':<14}{'recall@5':>10}{'recall@15':>11}{'MRR':>8}")
     for mode, metrics in result.items():
         values = []
         for name in ("recall5", "recall15", "mrr"):
             value = metrics[name]
             values.append("-" if value is None else f"{value:.2f}")
-        print(f"{mode:<12}{values[0]:>10}{values[1]:>11}{values[2]:>8}")
+        print(f"{mode:<14}{values[0]:>10}{values[1]:>11}{values[2]:>8}")
 
 
 def save_result(result: dict) -> str:
@@ -39,7 +40,9 @@ def save_result(result: dict) -> str:
         "settings": {
             "embedding_model": settings.embedding.model_name,
             "top_k": settings.embedding.top_k,
+            "merge_depth": settings.embedding.merge_depth,
             "rrf_k": settings.embedding.rrf_k,
+            "keyword_weight": settings.embedding.keyword_weight,
         },
         "result": result,
     })

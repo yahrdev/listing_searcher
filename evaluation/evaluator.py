@@ -1,3 +1,5 @@
+import random
+
 from shared.file_manager import create_folder, read_json, write_json
 
 from shared.errors import DatasetError
@@ -6,6 +8,9 @@ from retriever.hybrid_search.hybrid_search import HybridSearch
 from searcher.listing_source_register import get_listing_source
 from retriever.listing_index import ListingIndex
 from retriever.hybrid_search.keyword_search import KeywordSearch
+
+SHUFFLES = 500          # filters only: how many random orders to average
+
 
 class Evaluator():
 
@@ -26,6 +31,7 @@ class Evaluator():
     def evaluate_result(self):
         """The average of every metric for every search mode."""
         modes = {
+            "filters only": self.filters_evaluate(),     # baseline: no search, a random order
             "keyword": self.key_evaluate(),
             "embeddings": self.embed_evaluate(),
             "hybrid": self.hybrid_evaluate(),
@@ -39,6 +45,35 @@ class Evaluator():
                 "requests": metrics["requests"],      # every request, to see where it fails
             }
         return result
+
+
+    def filters_evaluate(self):
+        """Baseline: the listings that pass the filters, in a random order.
+        What the filters give without any search: a search is good only if it is better."""
+        filters_metrics = new_metrics()
+        shuffler = random.Random(0)                  # the same "random" orders in every run
+        for request in self._dataset:
+            criteria = self.source.criteria_model.model_validate(request["criteria"])
+            candidate_ids = list(self.listing_index.get_texts(criteria=criteria).keys())
+            relevant_ids = request["relevant_ids"]
+            relevant_count = len(relevant_ids)
+            if relevant_count == 0:
+                add_values(filters_metrics, relevant_ids, None, None, None)
+                continue
+
+            recall5_sum = 0
+            recall15_sum = 0
+            rr_sum = 0
+            for _ in range(SHUFFLES):
+                shuffler.shuffle(candidate_ids)
+                places = find_places(candidate_ids, relevant_ids)
+                recall5_sum += recall_at_k(places, relevant_count, 5)
+                recall15_sum += recall_at_k(places, relevant_count, 15)
+                rr_sum += reciprocal_rank(places, relevant_count)
+
+            add_values(filters_metrics, relevant_ids,
+                       recall5_sum / SHUFFLES, recall15_sum / SHUFFLES, rr_sum / SHUFFLES)
+        return filters_metrics
 
 
     def key_evaluate(self):
@@ -140,6 +175,20 @@ def add_request_metrics(metrics, got_ids, relevant_ids):
         "relevant_ids": relevant_ids,
         "found_ids": got_ids[:15],                   # keyword finds more, 15 is enough to see
         "places": places,
+        "recall5": recall5,
+        "recall15": recall15,
+        "rr": rr,
+    })
+
+
+def add_values(metrics, relevant_ids, recall5, recall15, rr):
+    """Add metrics that are already counted (the mean of the random orders in filters only)."""
+    metrics["recall5"].append(recall5)
+    metrics["recall15"].append(recall15)
+    metrics["rr"].append(rr)
+    metrics["requests"].append({
+        "request": len(metrics["requests"]) + 1,     # number in dataset.json, from 1
+        "relevant_ids": relevant_ids,
         "recall5": recall5,
         "recall15": recall15,
         "rr": rr,

@@ -68,11 +68,11 @@ class ChromaDatabase(VectorDatabase):
                 "metadata": result["metadatas"][0]}
 
     def search(self, text: str, filters: dict = None):
-        """Distance: smaller is closer. Returns at most settings.embedding.top_k records."""
+        """Distance: smaller is closer. Returns at most settings.embedding.merge_depth records."""
         vector = self._embedder.model_request_encode(text=text)
         result = self._collection.query(
             query_embeddings=[vector],
-            n_results=self._settings.embedding.top_k,
+            n_results=self._settings.embedding.merge_depth,
             where=self._to_where(filters=filters),
         )
         # one list per query; we sent one query
@@ -98,6 +98,7 @@ class ChromaDatabase(VectorDatabase):
 
         NumberRange(min=2, max=3) -> {"rooms": {"$gte": 2}}, {"rooms": {"$lte": 3}}
         "київ"                    -> {"city": "київ"}
+        ["шулявка", "нивки"]      -> {"district": {"$in": ["шулявка", "нивки"]}}
         several conditions        -> {"$and": [...]}
         """
         if not filters:
@@ -110,6 +111,8 @@ class ChromaDatabase(VectorDatabase):
                     conditions.append({key: {"$gte": value.min}})
                 if value.max is not None:
                     conditions.append({key: {"$lte": value.max}})
+            elif isinstance(value, list):
+                conditions.append({key: {"$in": value}})      # one of these values
             else:
                 conditions.append({key: value})
 

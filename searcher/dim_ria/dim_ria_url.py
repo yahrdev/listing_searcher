@@ -38,7 +38,7 @@ def build_params(criteria: DimRiaCriteria, operation: str, page: int, state_id: 
         "I want to rent a 2-room apartment in Kyiv, Pecherskyi district, for up to 20 000 UAH"
     The LLM fills DimRiaCriteria:
         realty_type="apartment", state="Київська", city="Київ",
-        district="Печерський", rooms={min: 2, max: 2}, price={max: 20000}, currency="UAH"
+        districts=["Печерський"], rooms={min: 2, max: 2}, price={max: 20000}, currency="UAH"
     operation comes from config (settings.source.dim_ria_operation), the user cannot change it.
     This function turns it into numbers (see the dictionaries above):
         operation_type=3                  <- long-term rent (3 = rent)

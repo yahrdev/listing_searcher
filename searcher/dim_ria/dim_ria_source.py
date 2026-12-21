@@ -17,6 +17,7 @@ from abc import abstractmethod
 import httpx
 from pydantic import ValidationError
 
+from knowledge_graph.locations_graph import LocationGraph
 from searcher.base import ListingSource
 from searcher.dim_ria.dim_ria_filters import matches_criteria, matches_target
 from searcher.dim_ria.dim_ria_metadata import criteria_filter, listing_metadata
@@ -59,6 +60,7 @@ class DimRiaLoader(ListingSource):
     def __init__(self, settings):
         super().__init__(settings)
         self._requests_made = 0
+        self._location_graph = LocationGraph(settings)     # districts -> micro-districts for the filter
 
         # the same limit is checked in code after the answer (analyzer/listings_analyzer.py)
         max_score = settings.llm.max_score_with_missing
@@ -238,7 +240,7 @@ class DimRiaLoader(ListingSource):
         return listing_metadata(listing)
 
     def criteria_to_filter(self, criteria):
-        return criteria_filter(criteria)
+        return criteria_filter(criteria, self._location_graph)
 
     # --- ingestion ---
     def matches_target(self, listing, criteria):
@@ -297,17 +299,22 @@ class DimRiaJSONLoader(DimRiaLoader):
         for raw in raw_cities:
             city = DimRiaCity.model_validate(raw)
             if self._same(city.name, criteria.city):
-                district_id = self._get_district_id(city.cityID, criteria.district)
+                district_id = self._get_district_id(city.cityID, criteria.districts)
                 return state.stateID, city.cityID, district_id
 
         logger.warning("City not found on DIM.RIA: %s, searching in the whole oblast",
                        criteria.city)
         return state.stateID, None, None
 
-    def _get_district_id(self, city_id: int, district: str | None) -> int | None:
-        """District name -> DIM.RIA id. None means the whole city."""
-        if not district:
+    def _get_district_id(self, city_id: int, districts: list[str] | None) -> int | None:
+        """District name -> DIM.RIA id. None means the whole city.
+        The API takes only one district, so with several districts we search in the whole city."""
+        if not districts:
             return None
+        if len(districts) > 1:
+            logger.info("Several districts %s: searching in the whole city", districts)
+            return None
+        district = districts[0]
         raw = self._get_reference(f"districts_{city_id}.json",
                                   build_api_url("districts", city_id=city_id))
         # the answer is a list inside a list: [[{...}, {...}]]

@@ -18,17 +18,18 @@ class HybridSearch:
         texts = self._listing_index.get_texts(criteria=criteria)
         keyword_ids = self._keyword_search.search_by_words(text=search_text, texts=texts)
 
-        merged_ids = self._merge_rankings([embedding_ids, keyword_ids])
+        merged_ids = self._merge_rankings([embedding_ids, keyword_ids],
+                                          weights=[1.0, self._settings.embedding.keyword_weight])
         return merged_ids[:self._settings.embedding.top_k]
 
-    def _merge_rankings(self, rankings: list[list[int]]) -> list[int]:
-        """Reciprocal Rank Fusion: several lists of ids (best first) -> one list, best first.
-        Every list gives its ids 1 / (rrf_k + place); the points of one id are summed."""
+    def _merge_rankings(self, rankings: list[list[int]], weights: list[float]) -> list[int]:
+        """Weighted Reciprocal Rank Fusion: several lists of ids (best first) -> one list, best first.
+        Every list gives its ids weight / (rrf_k + place); the points of one id are summed."""
         rrf_k = self._settings.embedding.rrf_k
 
         points = {}
-        for ranking in rankings:
+        for ranking, weight in zip(rankings, weights):
             for place, listing_id in enumerate(ranking, start=1):
-                points[listing_id] = points.get(listing_id, 0) + 1 / (rrf_k + place)
+                points[listing_id] = points.get(listing_id, 0) + weight / (rrf_k + place)
 
         return sorted(points, key=points.get, reverse=True)

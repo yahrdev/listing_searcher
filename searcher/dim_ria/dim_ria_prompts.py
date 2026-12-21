@@ -7,7 +7,11 @@ Rules:
 - Fill only what the user actually said. Never invent values. Leave other fields empty.
 - realty_type: only if the user said what they want (apartment, room, house, ...).
 - city: in Ukrainian. state: the oblast of this city in Ukrainian as one word, e.g. "Київська".
-- district: the city district in the nominative case: "в Шевченківському районі" means "Шевченківський".
+- districts: a list of the districts and micro-districts the user REQUIRES, in the nominative case:
+  "в Шевченківському районі" means ["Шевченківський"], "Позняки/Осокорки" means ["Позняки", "Осокорки"].
+  If a district is only wished ("бажано Голосіївський", "переважно", "якщо інша локація, теж розгляну"),
+  do not put it in districts: the search goes over the whole city, and the wish stays in notes.
+  Do not add districts the user did not name.
 - rooms, area, floor, price are ranges with min and max. Fill only the side the user gave.
   "двокімнатна" means rooms min 2, max 2. "2-3 кімнати" means rooms min 2, max 3.
   "від 50 метрів" means area min 50. "не вище 3 поверху" means floor max 3.

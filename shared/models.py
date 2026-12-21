@@ -32,8 +32,8 @@ class NumberRange(BaseModel):
     max: float | None = None
 
 
-# field -> exact value or range; a listing must match ALL of them
-SearchFilter = dict[str, MetaValue | NumberRange]
+# field -> exact value, range or list (one of its values); a listing must match ALL of them
+SearchFilter = dict[str, MetaValue | NumberRange | list[str]]
 
 
 class Listing(BaseModel):

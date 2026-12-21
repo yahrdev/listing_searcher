@@ -53,7 +53,7 @@ def matches_target(listing: Listing, criteria: DimRiaCriteria) -> bool:
         return False
     # works for a micro-district ("Шулявка"): DIM.RIA keeps a micro-district in the listing,
     # so an administrative district ("Шевченківський") will not match
-    if not same_text(listing.district, criteria.district):
+    if not in_list(listing.district, criteria.districts):
         return False
     # rooms, area, floor, price
     return matches_criteria(listing, criteria)
@@ -67,6 +67,15 @@ def same_text(listing_value: str | None, target_value: str | None) -> bool:
     if not listing_value:
         return False                     # unknown -> NOT in the target
     return normalize(listing_value) == normalize(target_value)
+
+
+def in_list(listing_value: str | None, target_values: list[str] | None) -> bool:
+    # the same rule as same_text, for a list: is the listing value one of the target values
+    if not target_values:
+        return True                      # the target has no limit here
+    if not listing_value:
+        return False                     # unknown -> NOT in the target
+    return normalize(listing_value) in [normalize(value) for value in target_values]
 
 
 def price_ok(listing: Listing, criteria: DimRiaCriteria) -> bool:

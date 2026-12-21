@@ -41,8 +41,10 @@ class EmbeddingSettings(BaseModel):
     model_name: str = "intfloat/multilingual-e5-base"         # downloaded on the first run
     vector_db: str = "chroma"                                 # see retriever/vector_db.py
     db_path: str = os.path.join(BASE_DIR, "data", "chroma")
-    top_k: int = 15                                           # listings returned by search
+    top_k: int = 15                                           # listings returned by search (they go to the LLM)
+    merge_depth: int = 50                                     # hybrid search: listings taken from embeddings before merging
     rrf_k: int = 60                                           # hybrid search: 1 / (rrf_k + place)
+    keyword_weight: float = 2.0                               # hybrid search: keyword counts N times more than embeddings
 
 
 class IngestionSettings(BaseModel):
@@ -60,6 +62,11 @@ class EvaluationSettings(BaseModel):
     top_k_small: int = 5                     # recall@5; the big k is embedding.top_k
 
 
+class KnowledgeGraphSettings(BaseModel):
+    """Graph of places, see knowledge_graph/."""
+    districts_file: str = os.path.join(BASE_DIR, "knowledge_graph", "kyiv_districts.json")
+
+
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=os.path.join(BASE_DIR, ".env"), extra="allow")
 
@@ -72,6 +79,7 @@ class Settings(BaseSettings):
     embedding: EmbeddingSettings = EmbeddingSettings()
     ingestion: IngestionSettings = IngestionSettings()
     evaluation: EvaluationSettings = EvaluationSettings()
+    knowledge_graph: KnowledgeGraphSettings = KnowledgeGraphSettings()
 
 
 settings = Settings()
