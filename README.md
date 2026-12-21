@@ -224,27 +224,23 @@ Everything is in `config.py`. The most useful ones:
 
 ## TODO
 
-- [x] **Evaluation of the search**: dataset, recall@5, recall@15, MRR, a baseline.
-- [x] **Knowledge graph of districts**: district -> micro-districts for the filter.
-- [x] **Better hybrid search**: equally deep lists and a keyword weight in RRF.
-
-1. [ ] **Query rewriting for embeddings.** Embeddings are not better than the
+1. [ ] **More of the graph.** Districts that border each other ("біля центру"),
+   metro stations and the district of every station. 19 micro-districts are not
+   in `kyiv_districts.json` yet.
+2. [ ] **A wished district as a bonus.** Now a wished district is only scored by the
+   LLM. It could be a third list in RRF: listings closer in the graph get more points.
+3. [ ] **Tests (pytest).** Start with the logic that needs no network, LLM or
+   embedding model: ingestion id comparison (`new_ids`, `delete_ids`), filters
+   (`matches_target`, `matches_criteria`), `ChromaDatabase._to_where`,
+   DIM.RIA `build_params` and `ListingStore` on a temporary folder.
+4. [ ] **Telegram bot.** The user sends a request in Telegram and gets the best
+   listings back. The bot will live in `interactor/`; now the request is a
+   string in `interactor/interactor.py`.
+5. [ ] **Query rewriting for embeddings.** Embeddings are not better than the
    baseline on long requests: the main wishes ("письмовий стіл") get lost among
    the details (dates, who lives there). The LLM can write a short search text
    with only the wishes about the flat, while the scoring LLM still gets the
    original text.
-2. [ ] **More of the graph.** Districts that border each other ("біля центру"),
-   metro stations and the district of every station. 19 micro-districts are not
-   in `kyiv_districts.json` yet.
-3. [ ] **A wished district as a bonus.** Now a wished district is only scored by the
-   LLM. It could be a third list in RRF: listings closer in the graph get more points.
-4. [ ] **Telegram bot.** The user sends a request in Telegram and gets the best
-   listings back. The bot will live in `interactor/`; now the request is a
-   string in `interactor/interactor.py`.
-5. [ ] **Tests (pytest).** Start with the logic that needs no network, LLM or
-   embedding model: ingestion id comparison (`new_ids`, `delete_ids`), filters
-   (`matches_target`, `matches_criteria`), `ChromaDatabase._to_where`,
-   DIM.RIA `build_params` and `ListingStore` on a temporary folder.
 6. [ ] **Safe model changes (schema evolution).** If a field of a Pydantic model
    is renamed, old JSON files may not load or may silently lose the value, and
    the prompts keep the old name. Add a migration for saved data and a test
