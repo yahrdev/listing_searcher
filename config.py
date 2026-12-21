@@ -41,10 +41,12 @@ class EmbeddingSettings(BaseModel):
     model_name: str = "intfloat/multilingual-e5-base"         # downloaded on the first run
     vector_db: str = "chroma"                                 # see retriever/vector_db.py
     db_path: str = os.path.join(BASE_DIR, "data", "chroma")
-    top_k: int = 15                                           # listings returned by search (they go to the LLM)
-    merge_depth: int = 50                                     # hybrid search: listings taken from embeddings before merging
+    top_k: int = 15                                           # listings that go to the LLM
     rrf_k: int = 60                                           # hybrid search: 1 / (rrf_k + place)
-    keyword_weight: float = 2.0                               # hybrid search: keyword counts N times more than embeddings
+    # hybrid search: listings taken from embeddings before merging
+    merge_depth: int = 50
+    # hybrid search: keyword search counts N times more than embeddings
+    keyword_weight: float = 2.0
 
 
 class IngestionSettings(BaseModel):

@@ -106,7 +106,8 @@ class DimRiaCriteria(BaseModel):
     districts: list[str] | None = Field(
         default=None,
         description="City districts and micro-districts the user requires (not only wishes), "
-                    "in Ukrainian in the nominative case, e.g. ['Шевченківський'], ['Позняки', 'Осокорки']",
+                    "in Ukrainian in the nominative case, "
+                    "e.g. ['Шевченківський'], ['Позняки', 'Осокорки']",
     )
     rooms: IntRange | None = Field(
         default=None, description="Number of rooms. '3 rooms' is min 3, max 3",

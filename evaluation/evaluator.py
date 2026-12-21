@@ -1,13 +1,11 @@
 import random
 
-from shared.file_manager import create_folder, read_json, write_json
-
-from shared.errors import DatasetError
-
 from retriever.hybrid_search.hybrid_search import HybridSearch
-from searcher.listing_source_register import get_listing_source
-from retriever.listing_index import ListingIndex
 from retriever.hybrid_search.keyword_search import KeywordSearch
+from retriever.listing_index import ListingIndex
+from searcher.listing_source_register import get_listing_source
+from shared.errors import DatasetError
+from shared.file_manager import read_json
 
 SHUFFLES = 500          # filters only: how many random orders to average
 
@@ -25,7 +23,8 @@ class Evaluator():
         self.hybrid_search = HybridSearch(self.eval_settings, self.source)
         self._dataset = read_json(settings.evaluation.dataset_file)
         if not self._dataset:
-            raise DatasetError(f"The dataset is empty or not found: {settings.evaluation.dataset_file}")
+            raise DatasetError(
+                f"The dataset is empty or not found: {settings.evaluation.dataset_file}")
 
 
     def evaluate_result(self):
@@ -86,7 +85,7 @@ class Evaluator():
             add_request_metrics(key_metrics, keyword_ids, request["relevant_ids"])
 
         return key_metrics
-                
+
 
 
     def embed_evaluate(self):
@@ -94,7 +93,8 @@ class Evaluator():
         for request in self._dataset:
             criteria = self.source.criteria_model.model_validate(request["criteria"])
             search_text = request["query"]
-            embedding_ids = self.listing_index.search_by_meaning(text=search_text, criteria=criteria)
+            embedding_ids = self.listing_index.search_by_meaning(text=search_text,
+                                                                 criteria=criteria)
             add_request_metrics(embedding_metrics, embedding_ids, request["relevant_ids"])
         return embedding_metrics
 
@@ -104,7 +104,8 @@ class Evaluator():
         for request in self._dataset:
             criteria = self.source.criteria_model.model_validate(request["criteria"])
             search_text = request["query"]
-            hybrid_ids = self.hybrid_search.search_and_merge(search_text=search_text, criteria=criteria)
+            hybrid_ids = self.hybrid_search.search_and_merge(search_text=search_text,
+                                                             criteria=criteria)
 
             add_request_metrics(hybrid_metrics, hybrid_ids, request["relevant_ids"])
         return hybrid_metrics

@@ -23,8 +23,9 @@ class HybridSearch:
         return merged_ids[:self._settings.embedding.top_k]
 
     def _merge_rankings(self, rankings: list[list[int]], weights: list[float]) -> list[int]:
-        """Weighted Reciprocal Rank Fusion: several lists of ids (best first) -> one list, best first.
-        Every list gives its ids weight / (rrf_k + place); the points of one id are summed."""
+        """Weighted Reciprocal Rank Fusion: several lists of ids (best first) -> one list,
+        best first. Every list gives its ids weight / (rrf_k + place);
+        the points of one id are summed."""
         rrf_k = self._settings.embedding.rrf_k
 
         points = {}

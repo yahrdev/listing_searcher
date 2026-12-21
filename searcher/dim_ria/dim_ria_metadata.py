@@ -4,10 +4,10 @@ The keys must be the same in both functions: the filter is checked against the m
 Unlike dim_ria_filters.py, a database drops a listing with an unknown value
 (no field = no match), and compares the price only in the same currency.
 """
+from knowledge_graph.locations_graph import LocationGraph
 from searcher.dim_ria.dim_ria_filters import param_number
 from searcher.dim_ria.dim_ria_models import DimRiaCriteria, FloatRange, IntRange
 from searcher.dim_ria.dim_ria_url import REALTY_TYPES
-from knowledge_graph.locations_graph import LocationGraph
 from shared.models import Listing, MetaValue, NumberRange, SearchFilter
 from shared.text import normalize
 

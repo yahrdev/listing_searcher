@@ -60,7 +60,8 @@ class DimRiaLoader(ListingSource):
     def __init__(self, settings):
         super().__init__(settings)
         self._requests_made = 0
-        self._location_graph = LocationGraph(settings)     # districts -> micro-districts for the filter
+        # districts -> micro-districts for the filter
+        self._location_graph = LocationGraph(settings)
 
         # the same limit is checked in code after the answer (analyzer/listings_analyzer.py)
         max_score = settings.llm.max_score_with_missing
